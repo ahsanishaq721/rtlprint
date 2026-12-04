@@ -1,0 +1,22 @@
+{
+  "paper": "80mm",
+  "direction": "rtl",
+  "lines": [
+    {"title": "مقهى النخلة"},
+    {"text": "Palm Cafe", "align": "center", "bold": true},
+    {"text": "الرقم الضريبي / VAT No: 300123456700003", "align": "center", "scale": 0.85},
+    {"divider": "dashed"},
+    {"row": ["الصنف / Item", "الكمية", "السعر"], "bold": true, "widths": [3, 1, 1.4]},
+    {"row": ["قهوة عربية / Arabic coffee", "2", "30.00"], "widths": [3, 1, 1.4]},
+    {"row": ["كعكة التمر / Date cake", "1", "12.50"], "widths": [3, 1, 1.4]},
+    {"row": ["ماء / Water 500ml", "3", "6.00"], "widths": [3, 1, 1.4]},
+    {"divider": "dashed"},
+    {"row": ["المجموع قبل الضريبة / Subtotal", "42.17 ⃁"]},
+    {"row": ["ضريبة القيمة المضافة 15% / VAT", "6.33 ⃁"]},
+    {"divider": "double"},
+    {"total": ["الإجمالي / Total", "48.50 ⃁"]},
+    {"space": 12},
+    {"text": "شكراً لزيارتكم", "align": "center"},
+    {"text": "Thank you for your visit", "align": "center"}
+  ]
+}

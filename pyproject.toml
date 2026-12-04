@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rtlprint"
+dynamic = ["version"]
+description = "Arabic + English receipts for thermal (ESC/POS) printers: joined letters, right-to-left lines, numbers that stay readable."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "src/rtlprint/fonts/OFL-*.txt"]
+requires-python = ">=3.10"
+authors = [{ name = "Ahsan Ishaq" }]
+keywords = ["arabic", "rtl", "receipt", "escpos", "thermal-printer", "pos", "harfbuzz", "bidi", "zatca"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Programming Language :: Python :: 3",
+  "Natural Language :: Arabic",
+  "Natural Language :: English",
+  "Topic :: Printing",
+  "Topic :: Text Processing :: Fonts",
+]
+dependencies = ["uharfbuzz>=0.40", "freetype-py>=2.4", "Pillow>=10.1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+rtlprint = "rtlprint.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/ahsanishaq721/rtlprint"
+Issues = "https://github.com/ahsanishaq721/rtlprint/issues"
+
+[tool.hatch.version]
+path = "src/rtlprint/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rtlprint"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

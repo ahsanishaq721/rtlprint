@@ -1,0 +1,228 @@
+"""The receipt builder: lines in, a black-and-white image and ESC/POS bytes out."""
+
+from __future__ import annotations
+
+import io
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+from PIL import Image, ImageDraw
+
+from . import escpos
+from .text import Style, bundled, draw_line, shape_line, wrap
+
+PAPER_DOTS = {"58mm": 384, "80mm": 576}
+_DEFAULT_SIZE = {384: 22, 576: 26}
+_ALIGNS = ("start", "center", "end")
+
+
+def paper_width(paper: str | int) -> int:
+    if isinstance(paper, bool):
+        raise ValueError(f"unknown paper {paper!r}")
+    if isinstance(paper, int):
+        if not 96 <= paper <= 2048:
+            raise ValueError(f"paper width {paper} dots is out of range (96-2048)")
+        return paper
+    try:
+        return PAPER_DOTS[paper]
+    except KeyError:
+        raise ValueError(f"unknown paper {paper!r}; use '58mm', '80mm' or a width in dots") from None
+
+
+@dataclass
+class _Block:
+    height: int
+    paint: Callable[[Image.Image, int], None]  # (ink layer, top y)
+
+
+class Receipt:
+    """Build a receipt line by line, then call .image(), .png() or .escpos().
+
+    direction is the receipt's reading direction: "rtl" puts the start of every line
+    and the first column on the right (Urdu, Arabic), "ltr" on the left.
+    """
+
+    def __init__(
+        self,
+        paper: str | int = "80mm",
+        direction: str = "rtl",
+        font_size: float | None = None,
+        margin: int | None = None,
+        line_spacing: float = 1.1,
+        threshold: int = 100,
+    ):
+        if direction not in ("rtl", "ltr"):
+            raise ValueError(f"direction must be 'rtl' or 'ltr', not {direction!r}")
+        if not 0 < threshold < 256:
+            raise ValueError("threshold must be between 1 and 255")
+        self.width = paper_width(paper)
+        self.rtl = direction == "rtl"
+        self.font_size = float(font_size or _DEFAULT_SIZE.get(self.width, round(self.width / 22)))
+        self.margin = int(margin if margin is not None else round(self.width * 0.02))
+        if self.margin * 2 >= self.width - 32:
+            raise ValueError("margin leaves no room for text")
+        self.line_spacing = line_spacing
+        self.threshold = threshold
+        self._items: list[Callable[[], _Block]] = []
+
+    # ---- building -------------------------------------------------------------
+
+    def _style(self, bold: bool, scale: float) -> Style:
+        weight = "Bold" if bold else "Regular"
+        return Style(bundled(f"NotoNaskhArabic-{weight}"), bundled(f"NotoSans-{weight}"), self.font_size * scale)
+
+    @property
+    def _content_width(self) -> int:
+        return self.width - 2 * self.margin
+
+    def _x(self, start: float, col_width: float, line_width: float, align: str) -> float:
+        """Left x of a line placed in a column given by its distance from the start edge."""
+        if align == "start":
+            inner = 0.0
+        elif align == "end":
+            inner = col_width - line_width
+        else:
+            inner = (col_width - line_width) / 2
+        if self.rtl:
+            return self.margin + self._content_width - start - inner - line_width
+        return self.margin + start + inner
+
+    def _line_height(self, style: Style) -> tuple[int, float]:
+        h = (style.ascent + style.descent) * self.line_spacing
+        top_pad = (h - style.ascent - style.descent) / 2
+        return int(round(h)), top_pad + style.ascent
+
+    def text(self, text: str, align: str = "start", bold: bool = False, scale: float = 1.0) -> "Receipt":
+        """A line of text, wrapped at the paper width. align: start, center or end."""
+        if align not in _ALIGNS:
+            raise ValueError(f"align must be one of {_ALIGNS}, not {align!r}")
+        text = str(text)
+
+        def build() -> _Block:
+            style = self._style(bold, scale)
+            lh, base = self._line_height(style)
+            lines = [shape_line(t, style, self.rtl) for t in wrap(text, style, self.rtl, self._content_width)]
+
+            def paint(ink: Image.Image, top: int) -> None:
+                for i, line in enumerate(lines):
+                    draw_line(ink, line, self._x(0, self._content_width, line.width, align), top + i * lh + base)
+
+            return _Block(lh * len(lines), paint)
+
+        self._items.append(build)
+        return self
+
+    def title(self, text: str, scale: float = 1.4) -> "Receipt":
+        return self.text(text, align="center", bold=True, scale=scale)
+
+    def row(self, *cells: object, bold: bool = False, scale: float = 1.0, widths: list[float] | None = None) -> "Receipt":
+        """Columns on one line. The first cell starts at the start side and wraps; the last
+        cell sits at the end side; cells in between are centred in their columns.
+
+        With two cells the last column is as wide as its text. With three or more, widths
+        gives each column's share of the line (default: half for the first, the rest equal).
+        """
+        if len(cells) < 2:
+            raise ValueError("a row needs at least 2 cells; use text() for one")
+        texts = [str(c) for c in cells]
+        n = len(texts)
+        if widths is not None:
+            if len(widths) != n or any(w <= 0 for w in widths):
+                raise ValueError(f"widths needs {n} positive numbers")
+            total = float(sum(widths))
+            shares = [w / total for w in widths]
+        elif n == 2:
+            shares = None
+        else:
+            shares = [0.5] + [0.5 / (n - 1)] * (n - 1)
+
+        def build() -> _Block:
+            style = self._style(bold, scale)
+            lh, base = self._line_height(style)
+            cw = self._content_width
+            gap = style.size * 0.6
+            shaped_rest = [shape_line(t, style, self.rtl) for t in texts[1:]]
+            if shares is None:
+                end_w = shaped_rest[-1].width
+                cols = [(0.0, max(cw - end_w - gap, cw * 0.3)), (cw - end_w, end_w)]
+            else:
+                cols, s = [], 0.0
+                for sh in shares:
+                    cols.append((s, sh * cw))
+                    s += sh * cw
+            first_lines = [shape_line(t, style, self.rtl) for t in wrap(texts[0], style, self.rtl, cols[0][1] - gap)]
+
+            def paint(ink: Image.Image, top: int) -> None:
+                for i, line in enumerate(first_lines):
+                    draw_line(ink, line, self._x(cols[0][0], cols[0][1], line.width, "start"), top + i * lh + base)
+                for k, line in enumerate(shaped_rest, start=1):
+                    align = "end" if k == n - 1 else "center"
+                    draw_line(ink, line, self._x(cols[k][0], cols[k][1], line.width, align), top + base)
+
+            return _Block(lh * len(first_lines), paint)
+
+        self._items.append(build)
+        return self
+
+    def total(self, label: str, amount: object) -> "Receipt":
+        return self.row(label, amount, bold=True, scale=1.15)
+
+    def divider(self, style: str = "dashed") -> "Receipt":
+        if style not in ("dashed", "solid", "double"):
+            raise ValueError("divider style must be dashed, solid or double")
+
+        def build() -> _Block:
+            h = int(round(self.font_size * 0.8))
+
+            def paint(ink: Image.Image, top: int) -> None:
+                d = ImageDraw.Draw(ink)
+                x0, x1 = self.margin, self.width - self.margin
+                ys = [top + h // 2 - 3, top + h // 2 + 2] if style == "double" else [top + h // 2]
+                for y in ys:
+                    if style == "dashed":
+                        for x in range(x0, x1, 14):
+                            d.rectangle([x, y - 1, min(x + 7, x1 - 1), y], fill=255)
+                    else:
+                        d.rectangle([x0, y - 1, x1 - 1, y], fill=255)
+
+            return _Block(h, paint)
+
+        self._items.append(build)
+        return self
+
+    def space(self, px: int | None = None) -> "Receipt":
+        h = int(px if px is not None else self.font_size * 0.6)
+        if h < 0:
+            raise ValueError("space must not be negative")
+        self._items.append(lambda: _Block(h, lambda ink, top: None))
+        return self
+
+    # ---- output ---------------------------------------------------------------
+
+    def image(self) -> Image.Image:
+        """The receipt as a 1-bit image (mode '1'), exactly the paper width."""
+        if not self._items:
+            raise ValueError("the receipt is empty: add at least one line")
+        blocks = [build() for build in self._items]
+        pad = self.margin
+        height = pad * 2 + sum(b.height for b in blocks)
+        ink = Image.new("L", (self.width, height), 0)
+        y = pad
+        for b in blocks:
+            b.paint(ink, y)
+            y += b.height
+        t = self.threshold
+        return ink.point(lambda v: 0 if v >= t else 255).convert("1")
+
+    def png(self, path: str | Path | None = None) -> bytes:
+        buf = io.BytesIO()
+        self.image().save(buf, format="PNG")
+        data = buf.getvalue()
+        if path is not None:
+            Path(path).write_bytes(data)
+        return data
+
+    def escpos(self, cut: bool = True, feed_lines: int = 4) -> bytes:
+        """Bytes for any ESC/POS printer: send them over USB, Bluetooth or TCP port 9100."""
+        return escpos.job(self.image(), cut=cut, feed_lines=feed_lines)

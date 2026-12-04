@@ -1,0 +1,100 @@
+"""Build a Receipt from a JSON-style dict, so agents, n8n flows and other languages can use it.
+
+{
+  "paper": "80mm", "direction": "rtl",
+  "lines": [
+    {"title": "..."},
+    {"text": "...", "align": "center", "bold": false},
+    {"row": ["item", "qty", "price"], "widths": [3, 1, 1.4]},
+    {"divider": "dashed"},
+    {"total": ["label", "amount"]},
+    {"space": 10}
+  ]
+}
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from .receipt import Receipt
+
+_TOP_KEYS = {"paper", "direction", "font_size", "margin", "line_spacing", "threshold", "lines"}
+_KINDS = ("title", "text", "row", "total", "divider", "space")
+_OPTIONS = {
+    "title": {"scale"},
+    "text": {"align", "bold", "scale"},
+    "row": {"bold", "scale", "widths"},
+    "total": set(),
+    "divider": set(),
+    "space": set(),
+}
+
+
+class TemplateError(ValueError):
+    """The template does not describe a valid receipt. The message says where."""
+
+
+def from_dict(data: Any) -> Receipt:
+    if not isinstance(data, dict):
+        raise TemplateError("the template must be a JSON object")
+    unknown = set(data) - _TOP_KEYS
+    if unknown:
+        raise TemplateError(f"unknown top-level keys: {sorted(unknown)}")
+    lines = data.get("lines")
+    if not isinstance(lines, list) or not lines:
+        raise TemplateError("'lines' must be a non-empty list")
+    try:
+        r = Receipt(**{k: v for k, v in data.items() if k != "lines"})
+    except (TypeError, ValueError) as e:
+        raise TemplateError(str(e)) from None
+
+    for i, line in enumerate(lines):
+        where = f"lines[{i}]"
+        if not isinstance(line, dict):
+            raise TemplateError(f"{where} must be an object")
+        kinds = [k for k in _KINDS if k in line]
+        if len(kinds) != 1:
+            raise TemplateError(f"{where} needs exactly one of {list(_KINDS)}")
+        kind = kinds[0]
+        value = line[kind]
+        opts = {k: v for k, v in line.items() if k != kind}
+        bad = set(opts) - _OPTIONS[kind]
+        if bad:
+            raise TemplateError(f"{where}: unknown options for {kind}: {sorted(bad)}")
+        try:
+            if kind in ("title", "text"):
+                if not isinstance(value, (str, int, float)):
+                    raise TemplateError(f"{where}.{kind} must be text")
+                getattr(r, kind)(str(value), **opts)
+            elif kind in ("row", "total"):
+                if not isinstance(value, list) or not all(isinstance(c, (str, int, float)) for c in value):
+                    raise TemplateError(f"{where}.{kind} must be a list of texts or numbers")
+                if kind == "total":
+                    if len(value) != 2:
+                        raise TemplateError(f"{where}.total needs [label, amount]")
+                    r.total(*value)
+                else:
+                    r.row(*value, **opts)
+            elif kind == "divider":
+                r.divider(value if isinstance(value, str) else "dashed")
+            else:
+                r.space(None if value is True else int(value))
+        except TemplateError:
+            raise
+        except (TypeError, ValueError) as e:
+            raise TemplateError(f"{where}: {e}") from None
+    return r
+
+
+def load(path: str | Path) -> Receipt:
+    p = Path(path)
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise TemplateError(f"file not found: {p}") from None
+    except json.JSONDecodeError as e:
+        raise TemplateError(f"{p.name} is not valid JSON (line {e.lineno}, column {e.colno})") from None
+    return from_dict(data)
