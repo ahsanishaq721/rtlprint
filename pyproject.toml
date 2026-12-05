@@ -11,7 +11,7 @@ license = "MIT"
 license-files = ["LICENSE", "src/rtlprint/fonts/OFL-*.txt"]
 requires-python = ">=3.10"
 authors = [{ name = "Ahsan Ishaq" }]
-keywords = ["arabic", "rtl", "receipt", "escpos", "thermal-printer", "pos", "harfbuzz", "bidi", "zatca"]
+keywords = ["arabic", "rtl", "receipt", "escpos", "thermal-printer", "pos", "harfbuzz", "bidi", "zatca", "qr-code", "tlv"]
 classifiers = [
   "Development Status :: 2 - Pre-Alpha",
   "Programming Language :: Python :: 3",
@@ -20,10 +20,12 @@ classifiers = [
   "Topic :: Printing",
   "Topic :: Text Processing :: Fonts",
 ]
-dependencies = ["uharfbuzz>=0.40", "freetype-py>=2.4", "Pillow>=10.1"]
+dependencies = ["uharfbuzz>=0.40", "freetype-py>=2.4", "Pillow>=10.1", "segno>=1.6"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+# zxing-cpp reads QR codes back: for `receipt.check()` and in the tests. Its wheels cover Python 3.12+ only from version 3 on.
+check = ["zxing-cpp>=2.2; python_version >= '3.12'", "zxing-cpp>=2.2,<3; python_version < '3.12'"]
+dev = ["pytest>=8", "zxing-cpp>=2.2; python_version >= '3.12'", "zxing-cpp>=2.2,<3; python_version < '3.12'"]
 
 [project.scripts]
 rtlprint = "rtlprint.cli:main"

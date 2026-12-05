@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import io
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
 from PIL import Image, ImageDraw
 
-from . import escpos
+from . import escpos, zatca
+from . import qr as qrcode
 from .text import Style, bundled, draw_line, shape_line, wrap
 
 PAPER_DOTS = {"58mm": 384, "80mm": 576}
@@ -65,6 +67,7 @@ class Receipt:
         self.line_spacing = line_spacing
         self.threshold = threshold
         self._items: list[Callable[[], _Block]] = []
+        self._qrs: list[tuple[bytes, qrcode.Symbol]] = []  # what check() looks for
 
     # ---- building -------------------------------------------------------------
 
@@ -168,6 +171,61 @@ class Receipt:
     def total(self, label: str, amount: object) -> "Receipt":
         return self.row(label, amount, bold=True, scale=1.15)
 
+    def qr(
+        self,
+        data: str | bytes,
+        align: str = "center",
+        size: int | None = None,
+        error: str | None = None,
+    ) -> "Receipt":
+        """A QR code (a link, an order number, any text) drawn as a bitmap, so it prints on every printer.
+
+        The size is chosen for you: as big as fits this paper, in whole dots per square so the
+        edges stay sharp. size sets the width you want in dots; error is "L", "M", "Q" or "H"
+        (default "M", lowered to "L" only when that keeps the squares big enough to scan).
+        A QRTooSmallWarning means the data is too much for this paper to scan reliably.
+        The QR text is data, not a line of the receipt: it is never shaped or reversed.
+        """
+        if align not in _ALIGNS:
+            raise ValueError(f"align must be one of {_ALIGNS}, not {align!r}")
+        symbol = qrcode.build(data, self.width, size=size, error=error)  # fails here, at your call, not later
+        pad = symbol.scale * qrcode.QUIET_MODULES
+
+        def build() -> _Block:
+            picture = symbol.image()
+
+            def paint(ink: Image.Image, top: int) -> None:
+                x = int(round(self._x(0, self._content_width, symbol.size, align)))
+                ink.paste(picture, (x, top + pad))
+
+            return _Block(symbol.size + 2 * pad, paint)
+
+        self._items.append(build)
+        self._qrs.append((data if isinstance(data, bytes) else data.encode("utf-8"), symbol))
+        return self
+
+    def zatca_qr(
+        self,
+        seller: str,
+        vat_number: str | int,
+        timestamp: str | datetime,
+        total: object,
+        vat: object,
+        *,
+        align: str = "center",
+        size: int | None = None,
+        error: str | None = None,
+        **signed: object,
+    ) -> "Receipt":
+        """The QR code of a Saudi (ZATCA) e-invoice: seller, VAT number, time, total and VAT.
+
+        A helper, not a certification: it packs the fields the way the ZATCA specification
+        describes (see rtlprint.zatca). For phase 2 pass invoice_hash, signature, public_key and
+        (simplified invoices) ca_signature from your own signing step.
+        """
+        payload = zatca.encode(seller, vat_number, timestamp, total, vat, **signed)  # type: ignore[arg-type]
+        return self.qr(payload, align=align, size=size, error=error)
+
     def divider(self, style: str = "dashed") -> "Receipt":
         if style not in ("dashed", "solid", "double"):
             raise ValueError("divider style must be dashed, solid or double")
@@ -199,6 +257,14 @@ class Receipt:
         return self
 
     # ---- output ---------------------------------------------------------------
+
+    def check(self):
+        """Will the QR codes on this receipt still scan after a thermal print? Returns a report:
+        print(report) tells you, report.ok is False only when a code is RISKY.
+        Needs a QR reader: pip install "rtlprint[check]". A simulation, not a real printer."""
+        from . import check as _check
+
+        return _check.run(self)
 
     def image(self) -> Image.Image:
         """The receipt as a 1-bit image (mode '1'), exactly the paper width."""

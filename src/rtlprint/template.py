@@ -8,7 +8,10 @@
     {"row": ["item", "qty", "price"], "widths": [3, 1, 1.4]},
     {"divider": "dashed"},
     {"total": ["label", "amount"]},
-    {"space": 10}
+    {"space": 10},
+    {"qr": "https://example.com/r/123", "align": "center", "size": 200},
+    {"zatca_qr": {"seller": "...", "vat_number": "...", "timestamp": "2026-12-05T10:30:00Z",
+                  "total": "48.50", "vat": "6.33"}}
   ]
 }
 """
@@ -22,7 +25,9 @@ from typing import Any
 from .receipt import Receipt
 
 _TOP_KEYS = {"paper", "direction", "font_size", "margin", "line_spacing", "threshold", "lines"}
-_KINDS = ("title", "text", "row", "total", "divider", "space")
+_KINDS = ("title", "text", "row", "total", "divider", "space", "qr", "zatca_qr")
+_ZATCA_REQUIRED = ("seller", "vat_number", "timestamp", "total", "vat")
+_ZATCA_KEYS = set(_ZATCA_REQUIRED) | {"invoice_hash", "signature", "public_key", "ca_signature", "decimals", "strict"}
 _OPTIONS = {
     "title": {"scale"},
     "text": {"align", "bold", "scale"},
@@ -30,6 +35,8 @@ _OPTIONS = {
     "total": set(),
     "divider": set(),
     "space": set(),
+    "qr": {"align", "size", "error"},
+    "zatca_qr": {"align", "size", "error"},
 }
 
 
@@ -78,13 +85,27 @@ def from_dict(data: Any) -> Receipt:
                     r.total(*value)
                 else:
                     r.row(*value, **opts)
+            elif kind == "qr":
+                if not isinstance(value, (str, int, float)) or isinstance(value, bool) or value == "":
+                    raise TemplateError(f"{where}.qr must be the text to put in the QR code")
+                r.qr(str(value), **opts)
+            elif kind == "zatca_qr":
+                if not isinstance(value, dict):
+                    raise TemplateError(f"{where}.zatca_qr must be an object with {list(_ZATCA_REQUIRED)}")
+                extra = set(value) - _ZATCA_KEYS
+                if extra:
+                    raise TemplateError(f"{where}.zatca_qr: unknown fields: {sorted(extra)}")
+                missing = [k for k in _ZATCA_REQUIRED if k not in value]
+                if missing:
+                    raise TemplateError(f"{where}.zatca_qr: missing fields: {missing}")
+                r.zatca_qr(**value, **opts)
             elif kind == "divider":
                 r.divider(value if isinstance(value, str) else "dashed")
             else:
                 r.space(None if value is True else int(value))
         except TemplateError:
             raise
-        except (TypeError, ValueError) as e:
+        except (TypeError, ValueError) as e:  # ZatcaError is a ValueError
             raise TemplateError(f"{where}: {e}") from None
     return r
 

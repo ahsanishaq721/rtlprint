@@ -20,7 +20,7 @@ receipt = (
     .row("ضريبة القيمة المضافة 15% / VAT", f"6.33 {RIYAL}")
     .divider("double")
     .total("الإجمالي / Total", f"48.50 {RIYAL}")
-    .space(12)
+    .zatca_qr("مقهى النخلة", "300123456700003", "2026-12-05T10:30:00Z", total="48.50", vat="6.33")
     .text("شكراً لزيارتكم", align="center")
     .text("Thank you for your visit", align="center")
 )

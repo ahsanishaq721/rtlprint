@@ -15,7 +15,7 @@
     {"row": ["ضريبة القيمة المضافة 15% / VAT", "6.33 ⃁"]},
     {"divider": "double"},
     {"total": ["الإجمالي / Total", "48.50 ⃁"]},
-    {"space": 12},
+    {"zatca_qr": {"seller": "مقهى النخلة", "vat_number": "300123456700003", "timestamp": "2026-12-05T10:30:00Z", "total": "48.50", "vat": "6.33"}},
     {"text": "شكراً لزيارتكم", "align": "center"},
     {"text": "Thank you for your visit", "align": "center"}
   ]

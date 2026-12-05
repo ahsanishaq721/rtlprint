@@ -1,11 +1,16 @@
-"""rtlprint render receipt.json -o receipt.png [--escpos receipt.bin]"""
+"""rtlprint render receipt.json -o receipt.png [--escpos receipt.bin]
+rtlprint check receipt.json        (will the QR codes scan after a thermal print?)
+rtlprint zatca-qr --seller ... --vat-number ... --time ... --total ... --vat ...
+rtlprint zatca-decode <Base64 text from a ZATCA QR code>
+"""
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 
-from . import __version__
+from . import __version__, zatca
 from .template import TemplateError, load
 
 
@@ -18,7 +23,47 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("-o", "--output", help="PNG file to write")
     r.add_argument("--escpos", help="file to write ESC/POS printer bytes to")
     r.add_argument("--no-cut", action="store_true", help="do not add a paper cut to the ESC/POS bytes")
+    c = sub.add_parser("check", help="will the QR codes on this receipt still scan after a thermal print? (needs rtlprint[check])")
+    c.add_argument("template", help="path to a JSON receipt template")
+    z = sub.add_parser("zatca-qr", help="print the Base64 text of a ZATCA e-invoice QR code (a helper, not a certification)")
+    z.add_argument("--seller", required=True)
+    z.add_argument("--vat-number", required=True)
+    z.add_argument("--time", required=True, help="ISO 8601 like 2026-12-05T10:30:00Z, as in your invoice")
+    z.add_argument("--total", required=True, help="invoice total with VAT, like 48.50")
+    z.add_argument("--vat", required=True, help="VAT amount, like 6.33")
+    z.add_argument("--no-vat-check", action="store_true", help="do not require the VAT number to have 15 digits")
+    d = sub.add_parser("zatca-decode", help="read a ZATCA QR text back into its fields (as JSON)")
+    d.add_argument("payload", help="the Base64 text")
     args = p.parse_args(argv)
+
+    if args.command == "check":
+        try:
+            report = load(args.template).check()
+        except TemplateError as e:
+            print(f"rtlprint: {e}", file=sys.stderr)
+            return 2
+        except ImportError as e:
+            print(f"rtlprint: {e}", file=sys.stderr)
+            return 2
+        print(report)
+        return 0 if report.ok else 1
+    if args.command == "zatca-qr":
+        try:
+            print(zatca.encode(args.seller, args.vat_number, args.time, args.total, args.vat, strict=not args.no_vat_check))
+        except zatca.ZatcaError as e:
+            print(f"rtlprint: {e}", file=sys.stderr)
+            return 2
+        return 0
+    if args.command == "zatca-decode":
+        try:
+            fields = zatca.decode(args.payload)
+        except zatca.ZatcaError as e:
+            print(f"rtlprint: {e}", file=sys.stderr)
+            return 2
+        # bytes fields (tags 6 to 9) are shown as hex; ASCII escapes keep Arabic safe on any console
+        show = {k: (v.hex() if isinstance(v, bytes) else v) for k, v in fields.items()}
+        print(json.dumps(show, indent=2, ensure_ascii=True))
+        return 0
 
     if not args.output and not args.escpos:
         p.error("give -o/--output, --escpos or both")

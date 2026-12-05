@@ -8,7 +8,29 @@ Most receipt printers have no Arabic font. Send Arabic as text and you get lette
 
 That picture is `examples/cafe_ar_en.json`, rendered by the code in this repo (not a photo of a printed receipt yet).
 
-> **Status: early (0.1.0.dev0).** It works and is tested, but the API may change and it is not on PyPI yet.
+> **Status: early (0.1.0.dev0).** It works and is tested, but the API may change and it is not on PyPI yet. It has not been tested on a real printer yet: the printer bytes are tested, not a printed receipt.
+
+## Quick start
+
+```bash
+pip install git+https://github.com/ahsanishaq721/rtlprint
+```
+
+```python
+from rtlprint import Receipt
+
+r = Receipt(paper="80mm")                       # "58mm" or "80mm"
+r.title("مقهى النخلة")
+r.row("قهوة / Coffee", "30.00")
+r.total("الإجمالي / Total", "30.00")
+r.qr("https://example.com/orders/1042")         # optional
+
+r.png("receipt.png")       # look at it
+data = r.escpos()          # the bytes to send to the printer
+print(r.check())           # will the QR still scan after printing? (needs: pip install "rtlprint[check]")
+```
+
+That is all you need. Everything below is detail you can read when you need it.
 
 ## What it does
 
@@ -16,7 +38,9 @@ That picture is `examples/cafe_ar_en.json`, rendered by the code in this repo (n
 - **Bilingual lines:** `الإجمالي / Total` on one line, with each script in its own font (Noto Naskh Arabic and Noto Sans, both bundled).
 - **New Saudi riyal sign (U+20C1):** the bundled Noto Naskh Arabic v2.021 draws it. Python's own Unicode data doesn't know the character yet; RtlPrint keeps it next to its amount anyway.
 - **Paper widths:** 58 mm (384 dots), 80 mm (576 dots) or any width in dots.
-- **Receipt layout:** title, text (wrapped), rows with 2 or more columns, dividers, totals, blank space. In an Arabic receipt the first column is on the right.
+- **Receipt layout:** title, text (wrapped), rows with 2 or more columns, dividers, totals, QR codes, blank space. In an Arabic receipt the first column is on the right.
+- **QR codes that scan on thermal paper:** `qr("any text")` picks the biggest size that fits your paper in whole dots per square (sharp edges, at most about 3 cm), keeps the white border, and warns you when the data is too much for the paper. `r.check()` then tells you if it will still scan after a thermal print (SAFE / TIGHT / RISKY). Drawn as a bitmap like everything else, so it prints the same on every printer.
+- **ZATCA e-invoice QR (Saudi Arabia), as a helper:** `zatca_qr(...)` builds the Base64 TLV text from the ZATCA specification: UTF-8 byte lengths (so Arabic names are right), amounts checked, the 700-character limit enforced. `rtlprint.zatca.decode()` reads any such QR text back, to debug one you scanned. **It is not a certification:** it does not sign anything and does not talk to ZATCA; phase 2 values (hash, signature, key) come from your own signing step.
 - **Output:** a 1-bit image, a PNG, and ESC/POS raster bytes (`GS v 0`, sent in bands, then feed and cut).
 - **Also Urdu and Persian:** same engine, same font (it has ٹ ڈ ڑ ں ھ ے and Persian digits).
 - **No system libraries:** HarfBuzz and FreeType come inside their Python wheels.
@@ -55,6 +79,45 @@ with socket.create_connection((PRINTER_IP, 9100)) as s:
     s.sendall(data)
 ```
 
+### QR codes
+
+```python
+r.qr("https://example.com/orders/1042")        # a link, an order number, any text
+print(r.check())                                # SAFE, TIGHT or RISKY, and what to do about it
+```
+
+**Will my QR scan?** `r.check()` (or `rtlprint check receipt.json`) makes the finished picture a little worse the way a cheap thermal print does (a little blurry, too much ink, too little ink) and reads every QR code back. Each code gets one word: **SAFE** (squares of 4 dots or more: passes everything), **TIGHT** (3 dots: scans when the printer is in good shape, fails when ink is very dark or very light) or **RISKY** (it failed even a slightly imperfect print: use wider paper or less data). It needs a QR reader: `pip install "rtlprint[check]"`. This is a simulation with fixed settings, not a measurement of your printer: a real print stays the final test.
+
+More on QR codes:
+
+```python
+r.zatca_qr(                                     # Saudi e-invoice QR (tags 1 to 5)
+    seller="مقهى النخلة",
+    vat_number="300123456700003",
+    timestamp="2026-12-05T10:30:00Z",           # as in your invoice; or an aware datetime
+    total="48.50",                              # with VAT
+    vat="6.33",
+)
+```
+
+For phase 2 add `invoice_hash=`, `signature=`, `public_key=` (and `ca_signature=` on simplified invoices) from your signing step: bytes go in as they are, text goes in as UTF-8. The standard says tag 6 is a 32-byte SHA-256 value, while sample QR codes in the ZATCA community show it as Base64 text, so RtlPrint does not guess: pass what ZATCA's validator accepts.
+
+What it checks for you, with a message that says what to fix: a VAT number that is not 15 digits (`strict=False` skips this), a date-time with no time zone, amounts with more than 2 decimals (it never rounds behind your back, so the QR and the invoice show the same number), `1,250.50` with a thousands comma, a value over 255 bytes, a text over 700 characters. Arabic-Indic digits are accepted in numbers.
+
+```python
+from rtlprint import zatca
+
+text = zatca.encode("Palm Cafe", "300123456700003", "2026-12-05T10:30:00Z", "48.50", "6.33")
+zatca.decode(text)   # {'seller': 'Palm Cafe', 'vat_number': '300123456700003', ...}
+```
+
+```bash
+rtlprint zatca-qr --seller "Palm Cafe" --vat-number 300123456700003 --time 2026-12-05T10:30:00Z --total 48.50 --vat 6.33
+rtlprint zatca-decode "AQlQYWxtIENhZmUC..."
+```
+
+Check the result with ZATCA's own tools before you rely on it in production.
+
 ## Use it from JSON (other languages, n8n, AI agents)
 
 ```json
@@ -74,7 +137,7 @@ with socket.create_connection((PRINTER_IP, 9100)) as s:
 rtlprint render receipt.json -o receipt.png --escpos receipt.bin
 ```
 
-Line types: `title`, `text` (options `align`: start, center, end; `bold`; `scale`), `row` (`bold`, `scale`, `widths`), `total`, `divider` (dashed, solid, double), `space` (pixels). A bad template stops with a message that names the line, and the command exits with code 2.
+Line types: `title`, `text` (options `align`: start, center, end; `bold`; `scale`), `row` (`bold`, `scale`, `widths`), `total`, `divider` (dashed, solid, double), `space` (pixels), `qr` (the text; options `align`, `size`, `error`), `zatca_qr` (an object with `seller`, `vat_number`, `timestamp`, `total`, `vat`; same options). A bad template stops with a message that names the line, and the command exits with code 2.
 
 ## Tests
 
@@ -83,11 +146,11 @@ pip install -e ".[dev]"
 pytest
 ```
 
-The tests cover the bidi runs, shaping and font fallback, layout, the ESC/POS bytes, the JSON checks and the CLI. They also compare the example receipt with a saved golden image, so a change that moves pixels shows up. Run `pytest --update-golden` after a change you meant to make.
+The tests cover the bidi runs, shaping and font fallback, layout, the ESC/POS bytes, the JSON checks and the CLI. QR codes are tested by drawing them and scanning the picture (and the printer bytes) back with a QR reader, so a code that looks right but does not scan fails the tests. They also compare the example receipt with a saved golden image, so a change that moves pixels shows up. Run `pytest --update-golden` after a change you meant to make.
 
 ## Not done yet
 
-- QR codes (including the ZATCA simplified-invoice QR), logos with dithering
+- Logos with dithering
 - Line breaking inside very long words; explicit bidi controls (LRI, RLI and friends)
 - A tested print on real printers (so far only the bytes are tested)
 - An MCP server and agent skill: "make a receipt from this description or photo"
