@@ -11,6 +11,7 @@ from typing import Callable
 from PIL import Image, ImageDraw
 
 from . import escpos, zatca
+from . import logo as logomod
 from . import qr as qrcode
 from .text import Style, bundled, draw_line, shape_line, wrap
 
@@ -202,6 +203,62 @@ class Receipt:
 
         self._items.append(build)
         self._qrs.append((data if isinstance(data, bytes) else data.encode("utf-8"), symbol))
+        return self
+
+    def _logo_width(self, width: int | str | None) -> int:
+        cw = self._content_width
+        if width is None:
+            return max(8, round(cw * 0.5))
+        if isinstance(width, str):
+            text = width.strip()
+            try:
+                percent = float(text[:-1]) if text.endswith("%") else None
+            except ValueError:
+                percent = None
+            if percent is None or not 0 < percent <= 100:
+                raise ValueError(f"logo width must be dots (like 200) or a percentage from 1% to 100% (like '60%'), not {width!r}")
+            return max(8, round(cw * percent / 100))
+        if isinstance(width, float) and width.is_integer():
+            width = int(width)
+        if isinstance(width, bool) or not isinstance(width, int):
+            raise ValueError(f"logo width must be dots (like 200) or a percentage (like '60%'), not {width!r}")
+        if not 8 <= width <= cw:
+            raise ValueError(f"logo width {width} dots must be between 8 and {cw}, the printable width of this paper")
+        return width
+
+    def logo(
+        self,
+        source: object,
+        width: int | str | None = None,
+        align: str = "center",
+        dither: str = "auto",
+        invert: bool = False,
+    ) -> "Receipt":
+        """A logo or picture, turned into the black dots a thermal printer prints.
+
+        source: a file path, a PIL image, bytes, a file object, or 'data:image/png;base64,...' text.
+        width: dots (200) or a share of the printable width ('60%'); default half the width.
+        align: start, center or end. invert: print white-on-black instead of black-on-white.
+        dither: how greys become dots. "auto" (default) prints flat artwork as crisp black and white
+        and shades photos with dots; or choose "none", "floyd" or "atkinson".
+
+        Transparent backgrounds print as white paper (a white-on-transparent logo prints its shape),
+        and the picture is resized to the exact dot width before any dots are made, so it prints sharp.
+        A logo that would print as blank paper raises an error at this call, not on the printer.
+        """
+        if align not in _ALIGNS:
+            raise ValueError(f"align must be one of {_ALIGNS}, not {align!r}")
+        picture = logomod.prepare(source, self._logo_width(width), dither=dither, invert=bool(invert))
+        pad = int(round(self.font_size * 0.4))
+
+        def build() -> _Block:
+            def paint(ink: Image.Image, top: int) -> None:
+                x = int(round(self._x(0, self._content_width, picture.width, align)))
+                ink.paste(picture, (x, top + pad))
+
+            return _Block(picture.height + 2 * pad, paint)
+
+        self._items.append(build)
         return self
 
     def zatca_qr(

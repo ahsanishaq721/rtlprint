@@ -1,14 +1,18 @@
 """The same receipt as examples/cafe_ar_en.json, built in Python."""
 
+from pathlib import Path
+
 from rtlprint import Receipt
+
+HERE = Path(__file__).resolve().parent
 
 RIYAL = "⃁"  # the new Saudi riyal sign (Unicode 17); the bundled Noto Naskh Arabic draws it
 cols = [3, 1, 1.4]
 
 receipt = (
     Receipt(paper="80mm", direction="rtl")
+    .logo(HERE / "palm_logo.png", width="40%")
     .title("مقهى النخلة")
-    .text("Palm Cafe", align="center", bold=True)
     .text("الرقم الضريبي / VAT No: 300123456700003", align="center", scale=0.85)
     .divider()
     .row("الصنف / Item", "الكمية", "السعر", bold=True, widths=cols)

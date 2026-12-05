@@ -9,6 +9,7 @@
     {"divider": "dashed"},
     {"total": ["label", "amount"]},
     {"space": 10},
+    {"logo": "logo.png", "width": "50%", "align": "center"},
     {"qr": "https://example.com/r/123", "align": "center", "size": 200},
     {"zatca_qr": {"seller": "...", "vat_number": "...", "timestamp": "2026-12-05T10:30:00Z",
                   "total": "48.50", "vat": "6.33"}}
@@ -25,7 +26,7 @@ from typing import Any
 from .receipt import Receipt
 
 _TOP_KEYS = {"paper", "direction", "font_size", "margin", "line_spacing", "threshold", "lines"}
-_KINDS = ("title", "text", "row", "total", "divider", "space", "qr", "zatca_qr")
+_KINDS = ("title", "text", "row", "total", "divider", "space", "logo", "qr", "zatca_qr")
 _ZATCA_REQUIRED = ("seller", "vat_number", "timestamp", "total", "vat")
 _ZATCA_KEYS = set(_ZATCA_REQUIRED) | {"invoice_hash", "signature", "public_key", "ca_signature", "decimals", "strict"}
 _OPTIONS = {
@@ -35,6 +36,7 @@ _OPTIONS = {
     "total": set(),
     "divider": set(),
     "space": set(),
+    "logo": {"width", "align", "dither", "invert"},
     "qr": {"align", "size", "error"},
     "zatca_qr": {"align", "size", "error"},
 }
@@ -44,7 +46,9 @@ class TemplateError(ValueError):
     """The template does not describe a valid receipt. The message says where."""
 
 
-def from_dict(data: Any) -> Receipt:
+def from_dict(data: Any, base_dir: str | Path | None = None) -> Receipt:
+    """Build a Receipt from a template dict. A relative logo path is looked up in base_dir
+    (default: the current folder); `load` passes the template file's own folder."""
     if not isinstance(data, dict):
         raise TemplateError("the template must be a JSON object")
     unknown = set(data) - _TOP_KEYS
@@ -85,6 +89,12 @@ def from_dict(data: Any) -> Receipt:
                     r.total(*value)
                 else:
                     r.row(*value, **opts)
+            elif kind == "logo":
+                if not isinstance(value, str) or not value.strip():
+                    raise TemplateError(f"{where}.logo must be a file path or a 'data:image/png;base64,...' text")
+                if not value.startswith("data:") and not Path(value).is_absolute() and base_dir is not None:
+                    value = str(Path(base_dir) / value)
+                r.logo(value, **opts)
             elif kind == "qr":
                 if not isinstance(value, (str, int, float)) or isinstance(value, bool) or value == "":
                     raise TemplateError(f"{where}.qr must be the text to put in the QR code")
@@ -118,4 +128,4 @@ def load(path: str | Path) -> Receipt:
         raise TemplateError(f"file not found: {p}") from None
     except json.JSONDecodeError as e:
         raise TemplateError(f"{p.name} is not valid JSON (line {e.lineno}, column {e.colno})") from None
-    return from_dict(data)
+    return from_dict(data, base_dir=p.parent)

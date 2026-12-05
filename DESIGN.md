@@ -18,7 +18,18 @@ into a 1-bit image. `escpos.job` turns that image into `GS v 0` raster bands.
 - **Unknown code points count as currency signs.** Python's Unicode data does not know U+20C1 (Saudi riyal sign, Unicode 17), so it has no bidi class; treating it like a currency sign keeps it next to its amount.
 - **Two fonts with per-character fallback.** Noto Naskh Arabic (Arabic, Urdu, Persian letters, digits, U+20C1) and Noto Sans (Latin). Naskh has no `/` or Latin letters, so those fall to Noto Sans. A character in no font is left out and raises `MissingGlyphWarning`; it is never drawn as a box.
 - **Layout is the receipt's direction.** `direction="rtl"` puts the start of every line and the first column on the right. Columns: first cell wraps at its start, last cell sits at the end, middle cells are centred in their share.
-- **No dithering yet.** Text is thresholded. Logos need dithering and will get it with the logo feature.
+- **Text is thresholded, logos are prepared.** Text goes through a plain threshold; logos have their own path (`logo.py`, section Logos).
+
+## Logos
+
+Steps, in this order, and why (`logo.py`):
+1. **Transparency on white first.** Skipping it is the classic bug: a transparent PNG prints as a black box, because transparent pixels are black in the RGB data. A white logo on a transparent background would vanish on white, so when the picture would be blank and has transparency, its shape (the alpha channel) is printed instead.
+2. **Grey, then stretch the contrast** (1% cut-off). A pale logo (light grey on white) would otherwise fall under the threshold and disappear.
+3. **Resize to the final dot width (Lanczos) before making dots.** One picture pixel is one printer dot afterwards, nothing is resampled later, and the receipt image holds exactly the prepared dots (a test compares them). Dithering first and scaling after would turn the dot pattern into mush.
+4. **Then dots.** `auto` decides flat artwork vs picture from the grey levels: grouped in 16 steps, if the 3 most common steps hold at least 75% of the pixels it is flat (a few solid colours with soft edges: measured 0.89 to 0.99 on a flat logo, a text logo and a white-on-transparent logo at widths 96 to 400, against 0.42 on a shaded sphere). Flat prints as a plain threshold, so a mid-tone green fill becomes solid black instead of a dotted screen (a first version only looked for near-black and near-white and dithered the green: found by looking at the output). Pictures get Atkinson (crisp, keeps contrast, forgets 1/4 of each error so flat areas stay clean); Floyd-Steinberg (Pillow's own) is the other choice. Atkinson is plain Python: about 0.6 s for a 560 x 560 picture, and `auto` only uses it for pictures.
+5. **A blank result is an error at the `.logo()` call**, with the hint to try `invert=True`, so no paper is wasted.
+
+Decisions: the logo is processed when `.logo()` is called (like `.qr()`), so mistakes show up at the call. Source can be a path, a PIL image, bytes, a file object or `data:` text, so n8n and AI agents can send a logo inside the JSON. A relative path in a template is looked up next to the template file. Input is limited to 40 million pixels. Not done: SVG (export a PNG), ordered (Bayer) dithering, gamma or "dot gain" correction for a particular printer: **none of the dither choices was compared with a real print.**
 
 ## QR codes
 
@@ -34,4 +45,4 @@ into a 1-bit image. `escpos.job` turns that image into `GS v 0` raster bands.
 
 ## Not verified
 
-A print on a real printer (so also whether the scan-check's SAFE/TIGHT/RISKY matches paper: its damage settings are our guess, and it was only read back by zxing-cpp, not by phone cameras); the ZATCA validator on a QR we made (the SDK was not run; the format follows the standard's text and one community sample); tags 6 to 9 byte formats; whether the VAT-number rule "15 digits" holds for every taxpayer (the standard text read does not state it); Arabic readers' opinion of the layout (the author checked the picture, not a native reader); very long words without spaces; fonts other than the two bundled.
+A print on a real printer. That also settles three open points: how logos (dithered photos, solid black areas) look and print on paper, since every logo check so far was made on screen; whether 3-dot QR squares scan from paper; and whether the scan-check's SAFE/TIGHT/RISKY matches paper (its damage settings are our guess, and it was only read back by zxing-cpp, not by phone cameras); the ZATCA validator on a QR we made (the SDK was not run; the format follows the standard's text and one community sample); tags 6 to 9 byte formats; whether the VAT-number rule "15 digits" holds for every taxpayer (the standard text read does not state it); Arabic readers' opinion of the layout (the author checked the picture, not a native reader); very long words without spaces; fonts other than the two bundled.

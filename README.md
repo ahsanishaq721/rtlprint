@@ -20,6 +20,7 @@ pip install git+https://github.com/ahsanishaq721/rtlprint
 from rtlprint import Receipt
 
 r = Receipt(paper="80mm")                       # "58mm" or "80mm"
+# r.logo("logo.png")                           # optional: your logo on top
 r.title("مقهى النخلة")
 r.row("قهوة / Coffee", "30.00")
 r.total("الإجمالي / Total", "30.00")
@@ -38,7 +39,8 @@ That is all you need. Everything below is detail you can read when you need it.
 - **Bilingual lines:** `الإجمالي / Total` on one line, with each script in its own font (Noto Naskh Arabic and Noto Sans, both bundled).
 - **New Saudi riyal sign (U+20C1):** the bundled Noto Naskh Arabic v2.021 draws it. Python's own Unicode data doesn't know the character yet; RtlPrint keeps it next to its amount anyway.
 - **Paper widths:** 58 mm (384 dots), 80 mm (576 dots) or any width in dots.
-- **Receipt layout:** title, text (wrapped), rows with 2 or more columns, dividers, totals, QR codes, blank space. In an Arabic receipt the first column is on the right.
+- **Receipt layout:** title, text (wrapped), rows with 2 or more columns, dividers, totals, logos, QR codes, blank space. In an Arabic receipt the first column is on the right.
+- **Logos that print well:** `logo("logo.png")` turns any picture into the black dots a thermal printer prints: transparent backgrounds become white paper (not a black box), the picture is resized to the exact dot width before any dots are made so it stays sharp, flat artwork prints as crisp black and white, and photos are shaded with dots (Atkinson or Floyd-Steinberg). A logo that would print blank is refused with a hint, not printed.
 - **QR codes that scan on thermal paper:** `qr("any text")` picks the biggest size that fits your paper in whole dots per square (sharp edges, at most about 3 cm), keeps the white border, and warns you when the data is too much for the paper. `r.check()` then tells you if it will still scan after a thermal print (SAFE / TIGHT / RISKY). Drawn as a bitmap like everything else, so it prints the same on every printer.
 - **ZATCA e-invoice QR (Saudi Arabia), as a helper:** `zatca_qr(...)` builds the Base64 TLV text from the ZATCA specification: UTF-8 byte lengths (so Arabic names are right), amounts checked, the 700-character limit enforced. `rtlprint.zatca.decode()` reads any such QR text back, to debug one you scanned. **It is not a certification:** it does not sign anything and does not talk to ZATCA; phase 2 values (hash, signature, key) come from your own signing step.
 - **Output:** a 1-bit image, a PNG, and ESC/POS raster bytes (`GS v 0`, sent in bands, then feed and cut).
@@ -78,6 +80,19 @@ PRINTER_IP = "..."  # your printer's address on the local network
 with socket.create_connection((PRINTER_IP, 9100)) as s:
     s.sendall(data)
 ```
+
+### Logos
+
+```python
+r.logo("logo.png")                       # that is all: a sensible size, transparent PNG is fine
+r.logo("logo.png", width="60%")          # a share of the printable width, or dots: width=300
+```
+
+`logo` takes a file path, a PIL image, bytes, a file object, or `data:image/png;base64,...` text. Options, all optional: `width` (dots like `300`, or `"60%"`; default half the width), `align` (`start`, `center`, `end`), `dither` (`"auto"`, `"none"`, `"floyd"`, `"atkinson"`) and `invert=True` for white-on-black.
+
+What it does for you, in this order: lays a transparent background on white, makes the picture grey and stretches the contrast (a pale logo still prints dark), resizes to the exact number of printer dots, and only then makes the dots. `dither="auto"` looks at the picture: a logo with a few flat colours is printed as plain black and white (crisp edges, solid fills); a picture with smooth shading (a photo) gets dots, using Atkinson (crisp, keeps contrast on small pictures). Choose `"floyd"` for smoother shading.
+
+Tips: line art or flat colours print best. A big solid black area is slow and uses a lot of the print head's power, so a ring beats a filled disc. A white logo on a transparent background prints its shape. SVG is not read: export it as a PNG first. In a JSON template the path is looked up next to the template file, or use `data:` text when there is no file (n8n, AI agents).
 
 ### QR codes
 
@@ -137,7 +152,7 @@ Check the result with ZATCA's own tools before you rely on it in production.
 rtlprint render receipt.json -o receipt.png --escpos receipt.bin
 ```
 
-Line types: `title`, `text` (options `align`: start, center, end; `bold`; `scale`), `row` (`bold`, `scale`, `widths`), `total`, `divider` (dashed, solid, double), `space` (pixels), `qr` (the text; options `align`, `size`, `error`), `zatca_qr` (an object with `seller`, `vat_number`, `timestamp`, `total`, `vat`; same options). A bad template stops with a message that names the line, and the command exits with code 2.
+Line types: `title`, `text` (options `align`: start, center, end; `bold`; `scale`), `row` (`bold`, `scale`, `widths`), `total`, `divider` (dashed, solid, double), `space` (pixels), `logo` (a path or `data:` text; options `width`, `align`, `dither`, `invert`), `qr` (the text; options `align`, `size`, `error`), `zatca_qr` (an object with `seller`, `vat_number`, `timestamp`, `total`, `vat`; same options). A bad template stops with a message that names the line, and the command exits with code 2.
 
 ## Tests
 
@@ -150,7 +165,6 @@ The tests cover the bidi runs, shaping and font fallback, layout, the ESC/POS by
 
 ## Not done yet
 
-- Logos with dithering
 - Line breaking inside very long words; explicit bidi controls (LRI, RLI and friends)
 - A tested print on real printers (so far only the bytes are tested)
 - An MCP server and agent skill: "make a receipt from this description or photo"

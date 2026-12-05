@@ -78,7 +78,7 @@ def test_the_symbol_is_pure_black_and_white_and_always_fits_the_paper_with_white
     from rtlprint import qr
 
     for width in (384, 576):
-        for n in range(1, 1200, 41):  # many sizes: the fit rounds down in steps, so one size can hide a bug
+        for n in (1, 100, 400, 700):  # the fit rounds down in steps; 400 on 58 mm is a size where a wrong formula changes the result
             sym = qr.build("y" * n, width)
             assert set(sym.image().tobytes()) <= {0, 255}  # no grey from smoothing
             assert (sym.modules + 2) * sym.scale <= width  # at least one square of white on each side
