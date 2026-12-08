@@ -7,7 +7,7 @@ name = "rtlprint"
 dynamic = ["version"]
 description = "Arabic + English receipts for thermal (ESC/POS) printers: joined letters, right-to-left lines, numbers that stay readable."
 readme = "README.md"
-license = "MIT"
+license = "MIT AND OFL-1.1"
 license-files = ["LICENSE", "src/rtlprint/fonts/OFL-*.txt"]
 requires-python = ">=3.10"
 authors = [{ name = "Ahsan Ishaq" }]
@@ -27,7 +27,7 @@ dependencies = ["uharfbuzz>=0.40", "freetype-py>=2.4", "Pillow>=10.1", "segno>=1
 check = ["zxing-cpp>=2.2; python_version >= '3.12'", "zxing-cpp>=2.2,<3; python_version < '3.12'"]
 # The MCP server for AI assistants (rtlprint-mcp). Official MCP Python SDK v2; includes the QR scan-check.
 mcp = ["mcp>=2.3,<3", "zxing-cpp>=2.2; python_version >= '3.12'", "zxing-cpp>=2.2,<3; python_version < '3.12'"]
-dev = ["pytest>=8", "mcp>=2.3,<3", "zxing-cpp>=2.2; python_version >= '3.12'", "zxing-cpp>=2.2,<3; python_version < '3.12'"]
+dev = ["pytest>=8", "pyyaml>=6", "mcp>=2.3,<3", "zxing-cpp>=2.2; python_version >= '3.12'", "zxing-cpp>=2.2,<3; python_version < '3.12'"]
 
 [project.scripts]
 rtlprint = "rtlprint.cli:main"

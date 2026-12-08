@@ -1,0 +1,63 @@
+name: Printer report
+description: You printed with RtlPrint on a real printer. Tell us how it went, good or bad.
+title: "Printer report: "
+labels: ["printer-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! RtlPrint hasn't been tested on many real printers yet, so every report helps, even "it worked fine".
+  - type: input
+    id: printer
+    attributes:
+      label: Printer brand and model
+      placeholder: e.g. Epson TM-T20III, Xprinter XP-58IIH
+    validations:
+      required: true
+  - type: dropdown
+    id: paper
+    attributes:
+      label: Paper width
+      options:
+        - 58 mm
+        - 80 mm
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: How is the printer connected?
+      options:
+        - Network (port 9100)
+        - USB
+        - Bluetooth
+        - Serial
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Printed correctly
+        - Printed, but something looked wrong
+        - Did not print
+    validations:
+      required: true
+  - type: textarea
+    id: photo
+    attributes:
+      label: Photo of the printed receipt
+      description: Drag a photo here. Cover any private details first.
+  - type: textarea
+    id: code
+    attributes:
+      label: What you printed
+      description: Your code or JSON template, or say which example you used.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: How you sent the bytes (python-escpos, a socket, an app), the QR check result, print speed, anything odd.

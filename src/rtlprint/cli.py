@@ -16,7 +16,7 @@ from .template import TemplateError, load
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="rtlprint", description="Urdu/Arabic/English receipts for thermal printers")
+    p = argparse.ArgumentParser(prog="rtlprint", description="Arabic + English receipts for thermal printers (Urdu and Persian work too)")
     p.add_argument("--version", action="version", version=f"rtlprint {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
     r = sub.add_parser("render", help="render a JSON receipt template")

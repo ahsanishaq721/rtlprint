@@ -11,10 +11,10 @@
     {"row": ["كعكة التمر / Date cake", "1", "12.50"], "widths": [3, 1, 1.4]},
     {"row": ["ماء / Water 500ml", "3", "6.00"], "widths": [3, 1, 1.4]},
     {"divider": "dashed"},
-    {"row": ["المجموع قبل الضريبة / Subtotal", "42.17 ⃁"]},
-    {"row": ["ضريبة القيمة المضافة 15% / VAT", "6.33 ⃁"]},
+    {"row": ["المجموع قبل الضريبة / Subtotal", "42.17 \u20c1"]},
+    {"row": ["ضريبة القيمة المضافة 15% / VAT", "6.33 \u20c1"]},
     {"divider": "double"},
-    {"total": ["الإجمالي / Total", "48.50 ⃁"]},
+    {"total": ["الإجمالي / Total", "48.50 \u20c1"]},
     {"zatca_qr": {"seller": "مقهى النخلة", "vat_number": "300123456700003", "timestamp": "2026-12-05T10:30:00Z", "total": "48.50", "vat": "6.33"}},
     {"text": "شكراً لزيارتكم", "align": "center"},
     {"text": "Thank you for your visit", "align": "center"}

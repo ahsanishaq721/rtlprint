@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use RtlPrint in your work, please cite it as below."
+title: "RtlPrint: Arabic + English receipts for thermal printers"
+type: software
+authors:
+  - family-names: Ishaq
+    given-names: Ahsan
+repository-code: "https://github.com/ahsanishaq721/rtlprint"
+license: MIT
+keywords:
+  - arabic
+  - rtl
+  - receipt
+  - escpos
+  - thermal-printer
+  - zatca

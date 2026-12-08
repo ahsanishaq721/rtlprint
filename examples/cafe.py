@@ -6,7 +6,7 @@ from rtlprint import Receipt
 
 HERE = Path(__file__).resolve().parent
 
-RIYAL = "⃁"  # the new Saudi riyal sign (Unicode 17); the bundled Noto Naskh Arabic draws it
+RIYAL = "\u20c1"  # the new Saudi riyal sign (Unicode 17); the bundled Noto Naskh Arabic draws it
 cols = [3, 1, 1.4]
 
 receipt = (

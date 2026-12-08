@@ -1,0 +1,46 @@
+name: Bug report
+description: Something drew wrong, crashed, or gave a confusing error.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Security problems go to the Security tab, not here (see SECURITY.md).
+        If you can't share your real receipt, change the names and numbers.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect to see?
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code or template
+      description: The smallest Python code or JSON template that shows the problem.
+      placeholder: |
+        from rtlprint import Receipt
+        r = Receipt(paper="58mm")
+        ...
+    validations:
+      required: true
+  - type: textarea
+    id: picture
+    attributes:
+      label: Picture
+      description: If it's about how the receipt looks, drag the PNG (or a photo of the paper) here.
+  - type: textarea
+    id: error
+    attributes:
+      label: Error message
+      description: The full error, if there was one.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Run `rtlprint --version` and `python --version`, and say your operating system.
+      placeholder: rtlprint 0.1.0, Python 3.12, Windows 11
+    validations:
+      required: true
