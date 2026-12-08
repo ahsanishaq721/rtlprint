@@ -25,10 +25,13 @@ dependencies = ["uharfbuzz>=0.40", "freetype-py>=2.4", "Pillow>=10.1", "segno>=1
 [project.optional-dependencies]
 # zxing-cpp reads QR codes back: for `receipt.check()` and in the tests. Its wheels cover Python 3.12+ only from version 3 on.
 check = ["zxing-cpp>=2.2; python_version >= '3.12'", "zxing-cpp>=2.2,<3; python_version < '3.12'"]
-dev = ["pytest>=8", "zxing-cpp>=2.2; python_version >= '3.12'", "zxing-cpp>=2.2,<3; python_version < '3.12'"]
+# The MCP server for AI assistants (rtlprint-mcp). Official MCP Python SDK v2; includes the QR scan-check.
+mcp = ["mcp>=2.3,<3", "zxing-cpp>=2.2; python_version >= '3.12'", "zxing-cpp>=2.2,<3; python_version < '3.12'"]
+dev = ["pytest>=8", "mcp>=2.3,<3", "zxing-cpp>=2.2; python_version >= '3.12'", "zxing-cpp>=2.2,<3; python_version < '3.12'"]
 
 [project.scripts]
 rtlprint = "rtlprint.cli:main"
+rtlprint-mcp = "rtlprint.mcp_server:main"
 
 [project.urls]
 Homepage = "https://github.com/ahsanishaq721/rtlprint"

@@ -165,7 +165,70 @@ rtlprint: 3 problems in the template:
 
 In Python the same list is `TemplateError.errors`. Numbers may be written as text (`"1.5"`) and `true`/`false` may be in quotes, as JSON from forms and n8n often is; anything unclear is refused, never guessed.
 
-**Templates from someone else** (a webhook, a form, an AI agent): use `from_dict(data, allow_files=False)`. A logo must then be `data:image/png;base64,...` text, so the template cannot make RtlPrint open files on your machine.
+**Templates from someone else** (a webhook, a form, an AI agent): use `from_dict(data, allow_files=False)`. A logo must then be `data:image/png;base64,...` text, so the template cannot make RtlPrint open files on your machine. Or pass a folder, `allow_files="logos/"`, to allow only files inside it.
+
+## Use it from your AI assistant (MCP server)
+
+RtlPrint comes with an [MCP](https://modelcontextprotocol.io) server, so Claude, Codex, Cursor, VS Code Copilot, Gemini, Antigravity and any other MCP client can draw receipts and **see the picture** before you print. Ask "make a receipt for my cafe in Arabic and English with a VAT QR code" and the assistant writes the template, looks at the result and fixes it.
+
+The server runs on your computer over stdio, the transport every client supports. The command is the same everywhere:
+
+```bash
+uvx --from "rtlprint[mcp]" rtlprint-mcp
+```
+
+(Needs [uv](https://docs.astral.sh/uv/). Or `pip install "rtlprint[mcp]"` and use the command `rtlprint-mcp`. Until RtlPrint is on PyPI, write `"rtlprint[mcp] @ git+https://github.com/ahsanishaq721/rtlprint"` in place of `"rtlprint[mcp]"`.)
+
+**Claude Code**
+
+```bash
+claude mcp add rtlprint -- uvx --from "rtlprint[mcp]" rtlprint-mcp
+```
+
+**Codex**
+
+```bash
+codex mcp add rtlprint -- uvx --from "rtlprint[mcp]" rtlprint-mcp
+```
+
+or in `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.rtlprint]
+command = "uvx"
+args = ["--from", "rtlprint[mcp]", "rtlprint-mcp"]
+```
+
+**Antigravity**
+
+```bash
+agy mcp add rtlprint -- uvx --from "rtlprint[mcp]" rtlprint-mcp
+```
+
+**Claude Desktop, Cursor, Gemini CLI, Antigravity, Windsurf, VS Code Copilot and most others** use the same JSON block. Put it in the client's MCP file: Claude Desktop `claude_desktop_config.json` (Settings > Developer > Edit Config), Cursor `.cursor/mcp.json`, Gemini CLI `~/.gemini/settings.json`, Antigravity `~/.gemini/config/mcp_config.json`, VS Code Copilot and Claude Code `.mcp.json` in your project:
+
+```json
+{
+  "mcpServers": {
+    "rtlprint": {
+      "command": "uvx",
+      "args": ["--from", "rtlprint[mcp]", "rtlprint-mcp"]
+    }
+  }
+}
+```
+
+What the assistant gets:
+
+| Tool | What it does |
+|---|---|
+| `receipt_guide` | the template format, rules and a full Arabic + English example |
+| `render_receipt` | template in, **picture of the printed receipt** out; every mistake listed with the fix |
+| `save_receipt` | saves `name.png` and `name.bin` (ESC/POS bytes for the printer) |
+| `check_receipt` | will the QR codes still scan after printing? SAFE / TIGHT / RISKY |
+| `decode_zatca_qr` | reads a Saudi e-invoice QR text back into its fields |
+
+Settings (environment variables, both optional): `RTLPRINT_OUTPUT_DIR` is where `save_receipt` writes (default `~/rtlprint-receipts`; existing files are never overwritten). `RTLPRINT_LOGO_DIR` is a folder of logos the assistant may use by file name; without it, a logo must be sent as `data:` text and the server opens no files at all. For example, in the JSON block add `"env": {"RTLPRINT_LOGO_DIR": "C:/shop/logos"}`.
 
 ## Tests
 
@@ -180,7 +243,7 @@ The tests cover the bidi runs, shaping and font fallback, layout, the ESC/POS by
 
 - Line breaking inside very long words; explicit bidi controls (LRI, RLI and friends)
 - A tested print on real printers (so far only the bytes are tested)
-- An MCP server and agent skill: "make a receipt from this description or photo"
+- An agent skill file, so assistants know RtlPrint's rules without the MCP server
 - A Kotlin version for Android apps, checked against the same golden images
 
 ## Related

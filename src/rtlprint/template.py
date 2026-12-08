@@ -70,15 +70,25 @@ def _unknown(keys: set, allowed: tuple[str, ...]) -> str:
     return ", ".join(f"{k!r}{suggest(k, allowed)}" for k in sorted(keys, key=str))
 
 
-def from_dict(data: Any, base_dir: str | Path | None = None, *, allow_files: bool = True) -> Receipt:
+def from_dict(data: Any, base_dir: str | Path | None = None, *, allow_files: bool | str | Path = True) -> Receipt:
     """Build a Receipt from a template dict.
 
     base_dir: where a relative logo path is looked up (default: the current folder); `load`
     passes the template file's own folder.
-    allow_files: set it to False when the template comes from someone you do not fully trust
-    (a web form, a webhook, an AI agent). Then a logo must be 'data:image/png;base64,...' text,
-    and the template cannot make the library open any file on your computer.
+    allow_files: which logo files the template may open.
+      True (default): any file (your own templates).
+      False: none; a logo must be 'data:image/png;base64,...' text. Use it when the template comes
+        from someone you do not fully trust (a web form, a webhook, an AI agent).
+      A folder: only files inside that folder (relative paths start there; '..' and links that
+        lead outside are refused).
     """
+    if not isinstance(allow_files, (bool, str, Path)):
+        raise TypeError("allow_files must be True, False or a folder")
+    if not isinstance(allow_files, bool):
+        root = Path(allow_files).resolve()
+        if not root.is_dir():
+            raise ValueError(f"allow_files folder does not exist: {root}")
+        base_dir, allow_files = root, root
     if not isinstance(data, dict):
         raise TemplateError("the template must be a JSON object, like {\"lines\": [{\"text\": \"Hello\"}]}")
 
@@ -107,7 +117,7 @@ def from_dict(data: Any, base_dir: str | Path | None = None, *, allow_files: boo
     return r
 
 
-def _add_line(r: Receipt, line: Any, where: str, base_dir: str | Path | None, allow_files: bool) -> str | None:
+def _add_line(r: Receipt, line: Any, where: str, base_dir: str | Path | None, allow_files: bool | Path) -> str | None:
     """Add one line to the receipt. Returns the problem as text, or None when it worked."""
     if not isinstance(line, dict):
         return f"{where} must be an object, like {{\"text\": \"Hello\"}}"
@@ -139,10 +149,18 @@ def _add_line(r: Receipt, line: Any, where: str, base_dir: str | Path | None, al
             if not isinstance(value, str) or not value.strip():
                 return f"{where}.logo must be a file path or a 'data:image/png;base64,...' text"
             if not value.startswith("data:"):
-                if not allow_files:
+                if allow_files is False:
                     return f"{where}.logo: files are not allowed here; send the logo as 'data:image/png;base64,...' text"
                 if not Path(value).is_absolute() and base_dir is not None:
                     value = str(Path(base_dir) / value)
+                if isinstance(allow_files, Path):
+                    try:
+                        inside = Path(value).resolve().is_relative_to(allow_files)
+                    except (OSError, ValueError):
+                        inside = False
+                    if not inside:
+                        return (f"{where}.logo: only files inside {allow_files} may be used; "
+                                "put the logo there or send it as 'data:image/png;base64,...' text")
             r.logo(value, **opts)
         elif kind == "qr":
             if not isinstance(value, (str, int, float)) or isinstance(value, bool) or value == "":
@@ -169,7 +187,7 @@ def _add_line(r: Receipt, line: Any, where: str, base_dir: str | Path | None, al
     return None
 
 
-def load(path: str | Path, *, allow_files: bool = True) -> Receipt:
+def load(path: str | Path, *, allow_files: bool | str | Path = True) -> Receipt:
     """Read a JSON template file. A relative logo path is looked up next to the file."""
     p = Path(path)
     try:

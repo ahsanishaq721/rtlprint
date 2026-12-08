@@ -33,6 +33,16 @@ Receipts are written by people, n8n flows and AI agents, so a bad value is norma
 
 Checked by `tests/test_inputs.py`: the mistakes above, junk values (None, true, NaN, -1, 1e9, lists, empty text) in every option of every line kind (only a `TemplateError` or a valid receipt may come out), and 8 bugs put in on purpose (all caught).
 
+## MCP server (`mcp_server.py`, `guide.md`)
+
+- **Official SDK, stdio only.** `mcp` (the Python SDK, v2, `MCPServer`) is an optional extra, so the library stays small. stdio is the one transport every client runs (Claude Code and Desktop, Codex, Cursor, VS Code, Gemini CLI, Antigravity); nothing else is printed on stdout (the SDK points fd 1 at stderr while serving, and a test reads the raw stdout to prove only JSON-RPC lines come out).
+- **Built for every client, not one:** tool names are plain `lower_case` (Gemini CLI renames other characters and cuts `mcp_<server>_<tool>` at 63); input schemas have no `anyOf`/`oneOf`/`$ref` (Gemini strips or rejects some JSON Schema features, Claude Code flattens root `anyOf`); the server instructions are under 512 characters (Codex keeps only those). The template schema is a loose object on purpose: the exact rules live in `receipt_guide` and the error messages, which every client passes to the model.
+- **The model sees the receipt:** `render_receipt` returns a PNG image block plus a text line (size and warnings). Clients that do not show images still get the text.
+- **Errors are tool results, not protocol errors** (`isError: true`, as the spec asks), with the whole list of template problems, so the model fixes everything and calls again. A template sent as JSON text is accepted too (some clients do that).
+- **Safe by default:** the server opens no files unless `RTLPRINT_LOGO_DIR` names a folder (then only files inside it; `..` and links out are refused). `save_receipt` writes only into `RTLPRINT_OUTPUT_DIR` (default `~/rtlprint-receipts`), cleans the name to `[A-Za-z0-9_-]`, and never overwrites (adds `-2`, `-3`). No network, no printing: sending bytes to a printer is the user's step. Tool annotations say which tools are read-only.
+- **`guide.md` is the one owner of the template format for AI assistants** (the `receipt_guide` tool and the `rtlprint://guide` resource both serve it; a test renders every example in it).
+- Not done: printing to a network printer from the server (a side effect we cannot test without a printer), the MCP Registry entry (needs PyPI first: the registry starts PyPI packages with `uvx <package>`, and how to point that at `rtlprint-mcp` with the `[mcp]` extra was not checked).
+
 ## Logos
 
 Steps, in this order, and why (`logo.py`):
