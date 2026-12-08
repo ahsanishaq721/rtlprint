@@ -43,6 +43,13 @@ Checked by `tests/test_inputs.py`: the mistakes above, junk values (None, true, 
 - **`guide.md` is the one owner of the template format for AI assistants** (the `receipt_guide` tool and the `rtlprint://guide` resource both serve it; a test renders every example in it).
 - Not done: printing to a network printer from the server (a side effect we cannot test without a printer), the MCP Registry entry (needs PyPI first: the registry starts PyPI packages with `uvx <package>`, and how to point that at `rtlprint-mcp` with the `[mcp]` extra was not checked).
 
+## Agent skill (`skills/rtlprint`)
+
+- Follows the Agent Skills specification (agentskills.io): `SKILL.md` with `name` (matches the folder) and a `description` that says what and when, body under 500 lines, references one level deep, loaded only when needed (`references/android-rtl.md` only for Android apps).
+- It holds what an assistant gets wrong without it (best-practice rule: "add what the agent lacks"): inventing VAT numbers, mental money math, the riyal code point, `align: start` being the right side, a date line flipping in `rtl`, ZATCA field formats, and the render-look-fix loop.
+- **One owner for the template format:** `src/rtlprint/guide.md`. The skill carries a byte-for-byte copy in `references/template.md` so it works without the package; `tests/test_skill.py` fails if they differ (after editing the guide: `cp src/rtlprint/guide.md skills/rtlprint/references/template.md`). The same tests check the frontmatter rules, links, and run every Python and JSON example in the skill.
+- A check for private names reads a list kept OUTSIDE the repo (`RTLPRINT_DENY_WORDS`), so the names themselves are never committed.
+
 ## Logos
 
 Steps, in this order, and why (`logo.py`):

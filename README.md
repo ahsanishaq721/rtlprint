@@ -230,6 +230,24 @@ What the assistant gets:
 
 Settings (environment variables, both optional): `RTLPRINT_OUTPUT_DIR` is where `save_receipt` writes (default `~/rtlprint-receipts`; existing files are never overwritten). `RTLPRINT_LOGO_DIR` is a folder of logos the assistant may use by file name; without it, a logo must be sent as `data:` text and the server opens no files at all. For example, in the JSON block add `"env": {"RTLPRINT_LOGO_DIR": "C:/shop/logos"}`.
 
+## Agent skill (Claude, Codex, Gemini, Copilot, Antigravity)
+
+[`skills/rtlprint`](skills/rtlprint/SKILL.md) is an [Agent Skill](https://agentskills.io): it teaches your coding assistant how to make good receipts with RtlPrint (collect the facts, never invent a VAT number, render and look, the riyal-sign and money-math pitfalls, ZATCA QR rules) and, for Android apps, the right-to-left rules. It works with or without the MCP server. Copy the folder `skills/rtlprint` into your tool's skills folder:
+
+| Tool | Project folder | Personal folder |
+|---|---|---|
+| Claude Code | `.claude/skills/rtlprint` | `~/.claude/skills/rtlprint` |
+| Codex, Gemini CLI, Antigravity | `.agents/skills/rtlprint` | Gemini `~/.gemini/skills/rtlprint`, Antigravity `~/.gemini/config/skills/rtlprint` |
+| VS Code Copilot | `.github/skills/rtlprint` | `~/.copilot/skills/rtlprint` |
+
+Gemini CLI can also install it straight from GitHub:
+
+```bash
+gemini skills install https://github.com/ahsanishaq721/rtlprint.git --path skills/rtlprint
+```
+
+The template format inside the skill (`references/template.md`) is the same text as `rtlprint guide` and the MCP tool `receipt_guide`.
+
 ## Tests
 
 ```bash
@@ -243,7 +261,6 @@ The tests cover the bidi runs, shaping and font fallback, layout, the ESC/POS by
 
 - Line breaking inside very long words; explicit bidi controls (LRI, RLI and friends)
 - A tested print on real printers (so far only the bytes are tested)
-- An agent skill file, so assistants know RtlPrint's rules without the MCP server
 - A Kotlin version for Android apps, checked against the same golden images
 
 ## Related

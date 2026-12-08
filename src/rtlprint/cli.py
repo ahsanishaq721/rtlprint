@@ -2,6 +2,7 @@
 rtlprint check receipt.json        (will the QR codes scan after a thermal print?)
 rtlprint zatca-qr --seller ... --vat-number ... --time ... --total ... --vat ...
 rtlprint zatca-decode <Base64 text from a ZATCA QR code>
+rtlprint guide                     (the JSON template format, for people and AI assistants)
 """
 
 from __future__ import annotations
@@ -34,8 +35,15 @@ def main(argv: list[str] | None = None) -> int:
     z.add_argument("--no-vat-check", action="store_true", help="do not require the VAT number to have 15 digits")
     d = sub.add_parser("zatca-decode", help="read a ZATCA QR text back into its fields (as JSON)")
     d.add_argument("payload", help="the Base64 text")
+    sub.add_parser("guide", help="print the JSON template format, rules and an example (Markdown)")
     args = p.parse_args(argv)
 
+    if args.command == "guide":
+        from importlib.resources import files
+
+        text = files("rtlprint").joinpath("guide.md").read_text(encoding="utf-8")
+        sys.stdout.buffer.write(text.encode("utf-8"))  # UTF-8 on every console, Arabic included
+        return 0
     if args.command == "check":
         try:
             report = load(args.template).check()

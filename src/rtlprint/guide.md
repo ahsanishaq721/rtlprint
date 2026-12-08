@@ -9,7 +9,7 @@ A receipt is one JSON object. RtlPrint draws it as a black-and-white picture for
 {"paper": "80mm", "direction": "rtl", "lines": [
   {"title": "مقهى النخلة"},
   {"row": ["قهوة / Coffee", "30.00"]},
-  {"total": ["الإجمالي / Total", "30.00 ⃁"]}
+  {"total": ["الإجمالي / Total", "30.00 \u20c1"]}
 ]}
 ```
 
@@ -47,13 +47,17 @@ between 10 dots and half the paper width).
 ## Writing good receipts
 
 - **Arabic + English on one line:** `"قهوة عربية / Arabic coffee"`. Each script gets its own font.
-- **Saudi riyal sign:** U+20C1 (`⃁`), after the amount: `"48.50 ⃁"`. NOT U+20C0 (that is the
+- **Saudi riyal sign:** U+20C1 (`\u20c1`), after the amount: `"48.50 \u20c1"`. NOT U+20C0 (that is the
   Kyrgyz som sign; RtlPrint warns about it). For data and other currencies write `SAR`, `AED`, `PKR`.
 - **Numbers:** keep them as plain digits with a dot: `"1250.50"`. Do not translate prices into words.
+- **Date and time in an `rtl` receipt:** a line of only numbers is laid out right to left, so
+  `"2026-12-08 09:15"` prints as `09:15 2026-12-08`. Put a label in front:
+  `"التاريخ / Date: 2026-12-08 09:15"` keeps date then time.
 - **Item tables:** use the same `widths` on the header row and every item row so columns line up.
 - **Saudi simplified tax invoice (B2C):** ZATCA requires the visible fields in Arabic (English may be
-  added) and a QR code: use `zatca_qr`. `vat_number` is 15 digits; `timestamp` is ISO 8601 with a time
-  zone, like `"2026-12-05T10:30:00Z"`; `total` includes VAT; amounts have at most 2 decimals.
+  added) and a QR code: use `zatca_qr`. `vat_number` is 15 digits; `timestamp` is the invoice's own
+  date and time, ISO 8601 with a time zone; ZATCA's guideline sample writes it in UTC as
+  `"2026-12-05T10:30:00Z"` (Riyadh 13:30 is 10:30Z); `total` includes VAT; amounts have at most 2 decimals.
   RtlPrint builds the QR text the way ZATCA's specification describes. It is a helper, not a
   certification, and it signs nothing.
 - **Logos:** flat artwork (one or two colours) prints best. Photos are shaded with dots.
@@ -76,10 +80,10 @@ between 10 dots and half the paper width).
     {"row": ["قهوة عربية / Arabic coffee", "2", "30.00"], "widths": [3, 1, 1.4]},
     {"row": ["كعكة التمر / Date cake", "1", "12.50"], "widths": [3, 1, 1.4]},
     {"divider": "dashed"},
-    {"row": ["المجموع قبل الضريبة / Subtotal", "36.96 ⃁"]},
-    {"row": ["ضريبة القيمة المضافة 15% / VAT", "5.54 ⃁"]},
+    {"row": ["المجموع قبل الضريبة / Subtotal", "36.96 \u20c1"]},
+    {"row": ["ضريبة القيمة المضافة 15% / VAT", "5.54 \u20c1"]},
     {"divider": "double"},
-    {"total": ["الإجمالي / Total", "42.50 ⃁"]},
+    {"total": ["الإجمالي / Total", "42.50 \u20c1"]},
     {"zatca_qr": {"seller": "مقهى النخلة", "vat_number": "300123456700003",
                   "timestamp": "2026-12-05T10:30:00Z", "total": "42.50", "vat": "5.54"}},
     {"text": "شكراً لزيارتكم / Thank you", "align": "center"}

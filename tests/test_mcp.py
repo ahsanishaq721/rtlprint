@@ -18,7 +18,7 @@ from mcp import Client, StdioServerParameters  # noqa: E402
 from rtlprint import from_dict  # noqa: E402
 from rtlprint import mcp_server  # noqa: E402
 
-CAFE = {"paper": "58mm", "lines": [{"title": "مقهى"}, {"row": ["قهوة / Coffee", "12.50"]}, {"total": ["Total", "12.50 ⃁"]}]}
+CAFE = {"paper": "58mm", "lines": [{"title": "مقهى"}, {"row": ["قهوة / Coffee", "12.50"]}, {"total": ["Total", "12.50 \u20c1"]}]}
 TOOLS = {"receipt_guide", "render_receipt", "save_receipt", "check_receipt", "decode_zatca_qr"}
 
 
@@ -91,7 +91,7 @@ def test_every_mistake_comes_back_as_a_tool_error_the_model_can_read():
 
 
 def test_warnings_are_shown_to_the_model():
-    r = call("render_receipt", {"template": {"lines": [{"total": ["Total", "10 ⃀"]}]}})
+    r = call("render_receipt", {"template": {"lines": [{"total": ["Total", "10 \u20c0"]}]}})
     assert not r.is_error and "LookalikeWarning" in text(r) and "U+20C1" in text(r)
 
 
@@ -191,7 +191,7 @@ def test_stdout_carries_only_protocol_messages(tmp_path):
             "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "raw-test", "version": "1"}}},
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
         {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "render_receipt", "arguments": {"template": {
-            "lines": [{"total": ["Total", "10 ⃀"]}]}}}},
+            "lines": [{"total": ["Total", "10 \u20c0"]}]}}}},
         {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "render_receipt", "arguments": {"template": {"lines": [{"txt": 1}]}}}},
     ]
     feed = "".join(json.dumps(m) + "\n" for m in msgs).encode("utf-8")
