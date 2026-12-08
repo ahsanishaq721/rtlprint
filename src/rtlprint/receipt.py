@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import warnings
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -10,27 +11,53 @@ from typing import Callable
 
 from PIL import Image, ImageDraw
 
-from . import escpos, zatca
+from . import _args, escpos, zatca
 from . import logo as logomod
 from . import qr as qrcode
 from .text import Style, bundled, draw_line, shape_line, wrap
 
 PAPER_DOTS = {"58mm": 384, "80mm": 576}
 _DEFAULT_SIZE = {384: 22, 576: 26}
-_ALIGNS = ("start", "center", "end")
+_ALIGNS = _args.ALIGNS
+MIN_FONT_DOTS = 10  # smaller text is not readable on a 203 dpi thermal print (8 dots = 1 mm)
+MAX_PIXELS = 40_000_000  # a receipt image bigger than this is a mistake (8 m of 80 mm paper), not a receipt
+DOTS_PER_MM = 8  # 203 dpi, the common thermal print head; only used to say lengths in metres
+
+# Characters that look right on screen but are the wrong code point on a receipt (a lesson from a real POS app).
+_LOOKALIKES = {
+    "\u20c0": "U+20C0 is the SOM SIGN (Kyrgyzstan). The Saudi riyal sign is U+20C1: write '\\u20c1'.",
+}
+
+
+class LookalikeWarning(UserWarning):
+    """The text has a character that is easy to mistake for another one (like the riyal sign)."""
+
+
+def _check_lookalikes(text: str) -> None:
+    for ch, why in _LOOKALIKES.items():
+        if ch in text:
+            warnings.warn(why, LookalikeWarning, stacklevel=3)
 
 
 def paper_width(paper: str | int) -> int:
-    if isinstance(paper, bool):
-        raise ValueError(f"unknown paper {paper!r}")
-    if isinstance(paper, int):
-        if not 96 <= paper <= 2048:
-            raise ValueError(f"paper width {paper} dots is out of range (96-2048)")
-        return paper
-    try:
-        return PAPER_DOTS[paper]
-    except KeyError:
-        raise ValueError(f"unknown paper {paper!r}; use '58mm', '80mm' or a width in dots") from None
+    """'58mm', '80mm' (also '80 mm', '80MM') or a width in dots (96 to 2048)."""
+    if isinstance(paper, bool) or paper is None:
+        raise ValueError(f"unknown paper {paper!r}; use '58mm', '80mm' or a width in dots")
+    if isinstance(paper, str):
+        key = paper.replace(" ", "").lower()
+        if key in PAPER_DOTS:
+            return PAPER_DOTS[key]
+        if not key.isdigit():
+            raise ValueError(f"unknown paper {paper!r}; use '58mm', '80mm' or a width in dots{_args.suggest(key, PAPER_DOTS)}")
+        paper = int(key)
+    if isinstance(paper, float) and paper.is_integer():
+        paper = int(paper)
+    if not isinstance(paper, int):
+        raise ValueError(f"unknown paper {paper!r}; use '58mm', '80mm' or a width in dots")
+    if not 96 <= paper <= 2048:
+        hint = f" (did you mean '{paper}mm'? A plain number is a width in dots)" if f"{paper}mm" in PAPER_DOTS else ""
+        raise ValueError(f"paper width {paper} dots is out of range (96-2048){hint}")
+    return paper
 
 
 @dataclass
@@ -55,18 +82,19 @@ class Receipt:
         line_spacing: float = 1.1,
         threshold: int = 100,
     ):
-        if direction not in ("rtl", "ltr"):
-            raise ValueError(f"direction must be 'rtl' or 'ltr', not {direction!r}")
-        if not 0 < threshold < 256:
-            raise ValueError("threshold must be between 1 and 255")
+        direction = _args.choice(direction, "direction", ("rtl", "ltr"))
         self.width = paper_width(paper)
         self.rtl = direction == "rtl"
-        self.font_size = float(font_size or _DEFAULT_SIZE.get(self.width, round(self.width / 22)))
-        self.margin = int(margin if margin is not None else round(self.width * 0.02))
+        self.margin = round(self.width * 0.02) if margin is None else _args.whole(margin, "margin", 0)
         if self.margin * 2 >= self.width - 32:
-            raise ValueError("margin leaves no room for text")
-        self.line_spacing = line_spacing
-        self.threshold = threshold
+            raise ValueError(f"margin {self.margin} leaves no room for text on paper {self.width} dots wide")
+        if font_size is None:
+            self.font_size = float(_DEFAULT_SIZE.get(self.width, max(MIN_FONT_DOTS, round(self.width / 22))))
+        else:
+            self.font_size = _args.number(font_size, "font_size", MIN_FONT_DOTS, self._max_font)
+        self.line_spacing = _args.number(line_spacing, "line_spacing", 0.8, 3)
+        self.threshold = _args.whole(threshold, "threshold", 1, 255)
+        self.max_length = MAX_PIXELS // self.width  # in dots
         self._items: list[Callable[[], _Block]] = []
         self._qrs: list[tuple[bytes, qrcode.Symbol]] = []  # what check() looks for
 
@@ -79,6 +107,29 @@ class Receipt:
     @property
     def _content_width(self) -> int:
         return self.width - 2 * self.margin
+
+    @property
+    def _max_font(self) -> float:
+        return self._content_width / 2  # two letters per line is already a poster, not a receipt
+
+    def _scale(self, scale: object) -> float:
+        """Check a text scale now, at the call, so a bad one never reaches the drawing code."""
+        s = _args.number(scale, "scale", lo=0)
+        size = self.font_size * s
+        lo, hi = MIN_FONT_DOTS / self.font_size, self._max_font / self.font_size
+        if not MIN_FONT_DOTS <= size <= self._max_font:
+            raise ValueError(
+                f"scale {s:g} makes the text {size:.0f} dots tall; on this paper use a scale from "
+                f"{lo:.2f} to {hi:.1f} (text from {MIN_FONT_DOTS} to {self._max_font:.0f} dots)"
+            )
+        return s
+
+    def _length(self, dots: int, what: str) -> None:
+        if dots > self.max_length:
+            raise ValueError(
+                f"{what} would be {dots:,} dots long (about {dots / DOTS_PER_MM / 1000:.1f} m of paper); "
+                f"the limit on this paper is {self.max_length:,} dots. Split it into several receipts."
+            )
 
     def _x(self, start: float, col_width: float, line_width: float, align: str) -> float:
         """Left x of a line placed in a column given by its distance from the start edge."""
@@ -99,9 +150,11 @@ class Receipt:
 
     def text(self, text: str, align: str = "start", bold: bool = False, scale: float = 1.0) -> "Receipt":
         """A line of text, wrapped at the paper width. align: start, center or end."""
-        if align not in _ALIGNS:
-            raise ValueError(f"align must be one of {_ALIGNS}, not {align!r}")
-        text = str(text)
+        align = _args.align(align, self.rtl)
+        bold = _args.flag(bold, "bold")
+        scale = self._scale(scale)
+        text = _args.text(text, "text")
+        _check_lookalikes(text)
 
         def build() -> _Block:
             style = self._style(bold, scale)
@@ -129,13 +182,20 @@ class Receipt:
         """
         if len(cells) < 2:
             raise ValueError("a row needs at least 2 cells; use text() for one")
-        texts = [str(c) for c in cells]
+        texts = [_args.text(c, f"row cell {i + 1}") for i, c in enumerate(cells)]
+        for t in texts:
+            _check_lookalikes(t)
+        bold = _args.flag(bold, "bold")
+        scale = self._scale(scale)
         n = len(texts)
         if widths is not None:
-            if len(widths) != n or any(w <= 0 for w in widths):
-                raise ValueError(f"widths needs {n} positive numbers")
-            total = float(sum(widths))
-            shares = [w / total for w in widths]
+            if isinstance(widths, (str, bytes)) or not hasattr(widths, "__len__") or len(widths) != n:
+                raise ValueError(f"widths needs a list of {n} positive numbers, one per cell, like {[3] + [1] * (n - 1)}")
+            ws = [_args.number(w, f"widths[{i}]") for i, w in enumerate(widths)]
+            if any(w <= 0 for w in ws):
+                raise ValueError(f"widths needs {n} positive numbers, not {list(widths)}")
+            total = float(sum(ws))
+            shares = [w / total for w in ws]
         elif n == 2:
             shares = None
         else:
@@ -187,8 +247,9 @@ class Receipt:
         A QRTooSmallWarning means the data is too much for this paper to scan reliably.
         The QR text is data, not a line of the receipt: it is never shaped or reversed.
         """
-        if align not in _ALIGNS:
-            raise ValueError(f"align must be one of {_ALIGNS}, not {align!r}")
+        align = _args.align(align, self.rtl)
+        if size is not None:
+            size = _args.whole(size, "size", 1)
         symbol = qrcode.build(data, self.width, size=size, error=error)  # fails here, at your call, not later
         pad = symbol.scale * qrcode.QUIET_MODULES
 
@@ -209,7 +270,7 @@ class Receipt:
         cw = self._content_width
         if width is None:
             return max(8, round(cw * 0.5))
-        if isinstance(width, str):
+        if isinstance(width, str):  # "50" is refused on purpose: 50 dots or 50%? The caller must say.
             text = width.strip()
             try:
                 percent = float(text[:-1]) if text.endswith("%") else None
@@ -246,10 +307,13 @@ class Receipt:
         and the picture is resized to the exact dot width before any dots are made, so it prints sharp.
         A logo that would print as blank paper raises an error at this call, not on the printer.
         """
-        if align not in _ALIGNS:
-            raise ValueError(f"align must be one of {_ALIGNS}, not {align!r}")
-        picture = logomod.prepare(source, self._logo_width(width), dither=dither, invert=bool(invert))
+        align = _args.align(align, self.rtl)
+        invert = _args.flag(invert, "invert")
+        dither = _args.choice(dither, "dither", logomod.DITHERS)
         pad = int(round(self.font_size * 0.4))
+        picture = logomod.prepare(
+            source, self._logo_width(width), dither=dither, invert=invert, max_height=self.max_length - 2 * pad
+        )
 
         def build() -> _Block:
             def paint(ink: Image.Image, top: int) -> None:
@@ -284,8 +348,7 @@ class Receipt:
         return self.qr(payload, align=align, size=size, error=error)
 
     def divider(self, style: str = "dashed") -> "Receipt":
-        if style not in ("dashed", "solid", "double"):
-            raise ValueError("divider style must be dashed, solid or double")
+        style = _args.choice(style, "divider style", ("dashed", "solid", "double"))
 
         def build() -> _Block:
             h = int(round(self.font_size * 0.8))
@@ -307,9 +370,8 @@ class Receipt:
         return self
 
     def space(self, px: int | None = None) -> "Receipt":
-        h = int(px if px is not None else self.font_size * 0.6)
-        if h < 0:
-            raise ValueError("space must not be negative")
+        h = int(self.font_size * 0.6) if px is None else _args.whole(px, "space", 0)
+        self._length(h, "this space")
         self._items.append(lambda: _Block(h, lambda ink, top: None))
         return self
 
@@ -330,6 +392,7 @@ class Receipt:
         blocks = [build() for build in self._items]
         pad = self.margin
         height = pad * 2 + sum(b.height for b in blocks)
+        self._length(height, "the receipt")  # checked before any memory is taken for the picture
         ink = Image.new("L", (self.width, height), 0)
         y = pad
         for b in blocks:

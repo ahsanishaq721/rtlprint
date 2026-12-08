@@ -37,7 +37,7 @@ That is all you need. Everything below is detail you can read when you need it.
 
 - **Correct Arabic:** letters are shaped by HarfBuzz, so they join the way they should. Lines are ordered with a small, receipt-focused part of the Unicode bidi algorithm, so `1,250.50`, `15%` and `VAT No: 300123456700003` stay readable inside Arabic lines.
 - **Bilingual lines:** `الإجمالي / Total` on one line, with each script in its own font (Noto Naskh Arabic and Noto Sans, both bundled).
-- **New Saudi riyal sign (U+20C1):** the bundled Noto Naskh Arabic v2.021 draws it. Python's own Unicode data doesn't know the character yet; RtlPrint keeps it next to its amount anyway.
+- **New Saudi riyal sign (U+20C1):** the bundled Noto Naskh Arabic v2.021 draws it. Python's own Unicode data doesn't know the character yet; RtlPrint keeps it next to its amount anyway. If your text has U+20C0 (the som sign, an easy mix-up), you get a `LookalikeWarning`.
 - **Paper widths:** 58 mm (384 dots), 80 mm (576 dots) or any width in dots.
 - **Receipt layout:** title, text (wrapped), rows with 2 or more columns, dividers, totals, logos, QR codes, blank space. In an Arabic receipt the first column is on the right.
 - **Logos that print well:** `logo("logo.png")` turns any picture into the black dots a thermal printer prints: transparent backgrounds become white paper (not a black box), the picture is resized to the exact dot width before any dots are made so it stays sharp, flat artwork prints as crisp black and white, and photos are shaded with dots (Atkinson or Floyd-Steinberg). A logo that would print blank is refused with a hint, not printed.
@@ -152,7 +152,20 @@ Check the result with ZATCA's own tools before you rely on it in production.
 rtlprint render receipt.json -o receipt.png --escpos receipt.bin
 ```
 
-Line types: `title`, `text` (options `align`: start, center, end; `bold`; `scale`), `row` (`bold`, `scale`, `widths`), `total`, `divider` (dashed, solid, double), `space` (pixels), `logo` (a path or `data:` text; options `width`, `align`, `dither`, `invert`), `qr` (the text; options `align`, `size`, `error`), `zatca_qr` (an object with `seller`, `vat_number`, `timestamp`, `total`, `vat`; same options). A bad template stops with a message that names the line, and the command exits with code 2.
+Line types: `title`, `text` (options `align`: start, center, end; `bold`; `scale`), `row` (`bold`, `scale`, `widths`), `total`, `divider` (dashed, solid, double), `space` (pixels), `logo` (a path or `data:` text; options `width`, `align`, `dither`, `invert`), `qr` (the text; options `align`, `size`, `error`), `zatca_qr` (an object with `seller`, `vat_number`, `timestamp`, `total`, `vat`; same options).
+
+**Mistakes are listed all at once**, each with where it is and what to do, and the command exits with code 2:
+
+```text
+rtlprint: 3 problems in the template:
+- lines[0] needs exactly one of title, text, row, ...; got 'txt' (did you mean 'text'?)
+- lines[1]: scale 0 makes the text 0 dots tall; on this paper use a scale from 0.38 to 10.6 (text from 10 to 276 dots)
+- lines[3]: space must be 0 or more, not -4
+```
+
+In Python the same list is `TemplateError.errors`. Numbers may be written as text (`"1.5"`) and `true`/`false` may be in quotes, as JSON from forms and n8n often is; anything unclear is refused, never guessed.
+
+**Templates from someone else** (a webhook, a form, an AI agent): use `from_dict(data, allow_files=False)`. A logo must then be `data:image/png;base64,...` text, so the template cannot make RtlPrint open files on your machine.
 
 ## Tests
 
@@ -161,7 +174,7 @@ pip install -e ".[dev]"
 pytest
 ```
 
-The tests cover the bidi runs, shaping and font fallback, layout, the ESC/POS bytes, the JSON checks and the CLI. QR codes are tested by drawing them and scanning the picture (and the printer bytes) back with a QR reader, so a code that looks right but does not scan fails the tests. They also compare the example receipt with a saved golden image, so a change that moves pixels shows up. Run `pytest --update-golden` after a change you meant to make.
+The tests cover the bidi runs, shaping and font fallback, layout, the ESC/POS bytes, the JSON checks and the CLI. Junk values (None, true, NaN, -1, huge numbers, lists) are put into every option of every line type: only a clear error or a valid receipt may come out, never a crash. QR codes are tested by drawing them and scanning the picture (and the printer bytes) back with a QR reader, so a code that looks right but does not scan fails the tests. They also compare the example receipt with a saved golden image, so a change that moves pixels shows up. Run `pytest --update-golden` after a change you meant to make.
 
 ## Not done yet
 

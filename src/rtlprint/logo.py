@@ -120,13 +120,23 @@ def _atkinson(grey: Image.Image) -> Image.Image:
     return Image.frombytes("L", (w, h), bytes(out))
 
 
-def prepare(source: Any, width: int, dither: str = "auto", invert: bool = False) -> Image.Image:
-    """The logo as a grayscale picture exactly `width` dots wide: 255 where a dot prints, 0 elsewhere."""
+def prepare(source: Any, width: int, dither: str = "auto", invert: bool = False, max_height: int | None = None) -> Image.Image:
+    """The logo as a grayscale picture exactly `width` dots wide: 255 where a dot prints, 0 elsewhere.
+
+    max_height: refuse a logo that would print taller than this many dots. Checked from the
+    picture's shape BEFORE resizing, so a thin, very tall picture never takes the memory."""
     if dither not in DITHERS:
         raise ValueError(f"dither must be one of {DITHERS}, not {dither!r}")
     if not isinstance(width, int) or width < 1:
         raise ValueError("logo width must be a whole number of dots")
     img = open_image(source)
+    if max_height is not None:
+        tall = max(1, round(img.height * width / img.width))
+        if tall > max_height:
+            raise ValueError(
+                f"this logo would be {tall:,} dots long at {width} dots wide (about {tall / 8 / 1000:.1f} m of paper); "
+                f"the limit is {max_height:,} dots. Crop it or use a smaller width."
+            )
     grey, alpha = _to_grey_on_white(img)
 
     # A white logo on a transparent background vanishes when laid on white: print its shape instead.

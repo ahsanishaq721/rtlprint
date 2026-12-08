@@ -20,6 +20,19 @@ into a 1-bit image. `escpos.job` turns that image into `GS v 0` raster bands.
 - **Layout is the receipt's direction.** `direction="rtl"` puts the start of every line and the first column on the right. Columns: first cell wraps at its start, last cell sits at the end, middle cells are centred in their share.
 - **Text is thresholded, logos are prepared.** Text goes through a plain threshold; logos have their own path (`logo.py`, section Logos).
 
+## Input checks (`_args.py`, `template.py`)
+
+Receipts are written by people, n8n flows and AI agents, so a bad value is normal input, not a rare accident. The rules:
+- **Every bad argument is a `ValueError` at the call** that names the argument, what it got and what works. Nothing bad reaches Pillow, HarfBuzz or FreeType, so nobody sees a traceback from deep inside them (before: a text `scale` or a negative `line_spacing` crashed inside the drawing code).
+- **No silent wrong print.** `"bold": "false"` used to print bold (any non-empty text is truthy); now `true`/`false`, with or without quotes, mean what they say and anything else is refused. `True` is never a number or a text (`{"text": true}` used to print "True").
+- **Forgiving where the meaning is clear:** numbers written as text (`"1.5"`), `"80 MM"`, `"RTL"`. Not where it is not: a logo `width` of `"50"` could be 50 dots or 50%, so it is refused.
+- **Limits that come from the paper, not round numbers:** text from 10 dots (about 1.2 mm at 203 dpi, smaller does not read) to half the printable width; `line_spacing` 0.8 to 3; a whole receipt at most 40 million pixels (about 8.7 m of 80 mm paper), checked before any memory is taken. A tall logo is checked from its shape before it is resized (a 10 x 20,000 picture took 10 s and gigabytes before; now it fails at once).
+- **Templates list every problem at once** (`TemplateError.errors`), each starting with where it is (`lines[3].scale`), with "did you mean" for typos. An agent fixes everything in one round instead of one error per try. Lines are only checked once the paper and font size are valid, because their checks depend on them.
+- **`allow_files=False`** for templates from someone you do not fully trust (a webhook, an AI agent): a logo must then be `data:` text, so the template cannot make the library open a file on the machine. `load()` and the CLI keep files allowed (your own templates).
+- **Lookalike characters warn (`LookalikeWarning`):** U+20C0 is the SOM SIGN; the Saudi riyal sign is U+20C1. A real POS app shipped the wrong one, drawn by a custom font, so text drawn with any other font shows the som sign. It is a warning, not an error: U+20C0 is right on a Kyrgyz receipt.
+
+Checked by `tests/test_inputs.py`: the mistakes above, junk values (None, true, NaN, -1, 1e9, lists, empty text) in every option of every line kind (only a `TemplateError` or a valid receipt may come out), and 8 bugs put in on purpose (all caught).
+
 ## Logos
 
 Steps, in this order, and why (`logo.py`):
