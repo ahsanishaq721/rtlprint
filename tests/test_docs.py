@@ -106,6 +106,17 @@ def test_readme_error_example_is_the_real_output():
     assert shown.startswith(f"rtlprint: {len(err.value.errors)} problems in the template:")
 
 
+def test_readme_totals_example_is_the_real_output(tmp_path):
+    (reading,) = [b for b in blocks("json") if '"items"' in b]
+    (shown,) = blocks("console")
+    (tmp_path / "reading.json").write_text(reading, encoding="utf-8")
+    assert "```bash\nrtlprint totals reading.json\n```" in README.read_text(encoding="utf-8")
+    run = subprocess.run([sys.executable, "-m", "rtlprint", "totals", "reading.json"], cwd=tmp_path,
+                         capture_output=True, text=True, encoding="utf-8")
+    assert run.returncode == 1  # something does not add up
+    assert run.stdout.splitlines()[:3] == shown.strip().splitlines()
+
+
 def test_mcp_config_examples_are_valid():
     configs = [json.loads(b) for b in blocks("json") if "mcpServers" in b]
     assert configs

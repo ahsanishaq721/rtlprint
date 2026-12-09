@@ -131,6 +131,20 @@ as OK, NOTE (a cent of till rounding), MISMATCH (a digit is probably misread: lo
 again) or MISSING (not read: ask the user). A number it works out for a missing value is a
 candidate to confirm with the user, not a reading.
 
+Real receipts differ, so the check has a few more keys:
+
+- **Whole-amount currencies** (rupiah, yen, won): add `"decimals": 0`. Write the digits only:
+  `43636`, not `43.636` (a dot there is a thousands mark).
+- **No VAT printed at all:** `"vat_rate": "0"`.
+- **`service`, `discount`, `rounding`:** extra lines between the subtotal and the total. A discount
+  is a positive number; rounding keeps its sign (`"-0.01"`). Set `"vat_on_service": false` when VAT
+  is not charged on the service line. A discount printed as its own line with a minus can also be an
+  item with a negative `amount`.
+- **Paid** is a positive number even when the receipt prints it with a minus.
+- When the unit price is before VAT and the line amount is after it, the answer says so (NOTE).
+- If a MISMATCH stays after a careful second look, the receipt may follow a rule of its own (VAT
+  worked out before a discount, for example). Tell the user; do not change numbers to fit.
+
 ## Errors
 
 A bad template is refused with every problem listed at once, each starting with where it is

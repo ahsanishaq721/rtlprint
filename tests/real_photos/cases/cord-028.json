@@ -1,0 +1,56 @@
+{
+ "id": "cord-028",
+ "dataset": "CORD-v2 (naver-clova-ix/cord-v2), split test",
+ "row": 28,
+ "image_id": 28,
+ "photo": "clear phone photo or scan",
+ "why": "When this receipt was first read, check_totals had no key for a service charge and reported a false MISMATCH. The key was added to the tool, then the printed service line to this reading.",
+ "truth": {
+  "subtotal": "369,000",
+  "service": "18,450",
+  "vat": "38,745",
+  "total": "426,195",
+  "item_amounts": [
+   "194,000",
+   "75,000",
+   "100,000"
+  ]
+ },
+ "reading": {
+  "items": [
+   {
+    "name": "SAMGYOPSAL",
+    "qty": "2",
+    "amount": "194,000"
+   },
+   {
+    "name": "SUL LUNG TANG",
+    "qty": "1",
+    "amount": "75,000"
+   },
+   {
+    "name": "MAKOLI",
+    "qty": "1",
+    "amount": "100,000"
+   }
+  ],
+  "subtotal": "369,000",
+  "vat": "38,745",
+  "vat_rate": "10",
+  "prices_include_vat": false,
+  "total": "426,195",
+  "decimals": 0,
+  "service": "18,450"
+ },
+ "expect": {
+  "ok": true,
+  "complete": true,
+  "counts": {
+   "ok": 6,
+   "note": 0,
+   "mismatch": 0,
+   "missing": 0
+  },
+  "candidates": []
+ }
+}

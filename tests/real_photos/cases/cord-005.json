@@ -1,0 +1,43 @@
+{
+ "id": "cord-005",
+ "dataset": "CORD-v2 (naver-clova-ix/cord-v2), split test",
+ "row": 5,
+ "image_id": 5,
+ "photo": "clear phone photo or scan",
+ "truth": {
+  "subtotal": "28.182",
+  "vat": "2.818",
+  "total": "31.000",
+  "paid": "31.000",
+  "item_amounts": [
+   "28.182"
+  ]
+ },
+ "reading": {
+  "decimals": 0,
+  "items": [
+   {
+    "name": "TRAD KY TOAST CARTE",
+    "qty": "1",
+    "amount": "28182"
+   }
+  ],
+  "subtotal": "28182",
+  "vat": "2818",
+  "vat_rate": "10",
+  "prices_include_vat": false,
+  "total": "31000",
+  "paid": "31000"
+ },
+ "expect": {
+  "ok": true,
+  "complete": true,
+  "counts": {
+   "ok": 4,
+   "note": 1,
+   "mismatch": 0,
+   "missing": 0
+  },
+  "candidates": []
+ }
+}

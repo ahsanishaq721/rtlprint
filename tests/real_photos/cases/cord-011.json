@@ -1,0 +1,39 @@
+{
+ "id": "cord-011",
+ "dataset": "CORD-v2 (naver-clova-ix/cord-v2), split test",
+ "row": 11,
+ "image_id": 11,
+ "photo": "clear phone photo or scan",
+ "truth": {
+  "total": "230,000",
+  "paid": "230,000",
+  "change": "0",
+  "item_amounts": [
+   "230,000"
+  ]
+ },
+ "reading": {
+  "items": [
+   {
+    "name": "BANABERRY FRESH CREAM CAK",
+    "qty": "1",
+    "amount": "230,000"
+   }
+  ],
+  "total": "230,000",
+  "paid": "230,000",
+  "change": "0",
+  "decimals": 0
+ },
+ "expect": {
+  "ok": true,
+  "complete": true,
+  "counts": {
+   "ok": 3,
+   "note": 0,
+   "mismatch": 0,
+   "missing": 0
+  },
+  "candidates": []
+ }
+}

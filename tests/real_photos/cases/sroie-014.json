@@ -1,0 +1,72 @@
+{
+ "id": "sroie-014",
+ "dataset": "SROIE 2019 (jsdnrs/ICDAR2019-SROIE), split test",
+ "row": 14,
+ "receipt_key": "X51005337877",
+ "photo": "clear phone photo or scan",
+ "truth": {
+  "total": "53.00"
+ },
+ "printed_text_check": {
+  "found_in_dataset_text": [
+   "subtotal=46.00",
+   "vat=3.00",
+   "total=53.00",
+   "service=4.00",
+   "discount=0.00",
+   "items[0].price=24.00",
+   "items[0].amount=24.00",
+   "items[1].price=1.00",
+   "items[1].amount=1.00",
+   "items[2].price=15.00",
+   "items[2].amount=15.00",
+   "items[3].amount=6.00"
+  ],
+  "not_found": []
+ },
+ "reading": {
+  "items": [
+   {
+    "name": "KO NABE INANIWA UDON",
+    "qty": "1",
+    "price": "24.00",
+    "amount": "24.00"
+   },
+   {
+    "name": "GREEN TEA",
+    "qty": "1",
+    "price": "1.00",
+    "amount": "1.00"
+   },
+   {
+    "name": "GYOZA 5pcs",
+    "qty": "1",
+    "price": "15.00",
+    "amount": "15.00"
+   },
+   {
+    "name": "GARLIC CHAHAN",
+    "qty": "1",
+    "amount": "6.00"
+   }
+  ],
+  "subtotal": "46.00",
+  "discount": "0.00",
+  "service": "4.00",
+  "vat": "3.00",
+  "vat_rate": "6",
+  "prices_include_vat": false,
+  "total": "53.00"
+ },
+ "expect": {
+  "ok": true,
+  "complete": true,
+  "counts": {
+   "ok": 7,
+   "note": 0,
+   "mismatch": 0,
+   "missing": 0
+  },
+  "candidates": []
+ }
+}

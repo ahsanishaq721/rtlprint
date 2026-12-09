@@ -1,0 +1,58 @@
+{
+ "id": "cord-022-blurred",
+ "dataset": "CORD-v2 (naver-clova-ix/cord-v2), split test",
+ "row": 22,
+ "image_id": 22,
+ "photo": "made worse on purpose (see degrade.py)",
+ "degrade": {
+  "blur": 2.6,
+  "scale": 0.45,
+  "fade": 0.5,
+  "tilt": 1.5,
+  "noise": 10,
+  "jpeg_quality": 22
+ },
+ "truth": {
+  "total": "40,000",
+  "paid": "100,000",
+  "change": "60,000",
+  "item_amounts": [
+   "20,000",
+   "20,000"
+  ]
+ },
+ "reading": {
+  "decimals": 0,
+  "items": [
+   {
+    "name": "[MD] SOFT STEAMED CHEESEC",
+    "qty": "2",
+    "amount": "20,000"
+   },
+   {
+    "name": "[MD] SOFT STEAMED CHOCOCA",
+    "qty": "2",
+    "amount": "20,000"
+   }
+  ],
+  "total": "40,000",
+  "paid": null,
+  "change": "60,000"
+ },
+ "expect": {
+  "ok": true,
+  "complete": false,
+  "counts": {
+   "ok": 3,
+   "note": 0,
+   "mismatch": 0,
+   "missing": 1
+  },
+  "candidates": [
+   {
+    "where": "paid",
+    "text": "not read; 40000 + change 60000 would be 100000"
+   }
+  ]
+ }
+}

@@ -46,7 +46,8 @@ field by field: a value you cannot read is `null` and goes on a list, never a gu
 "must be" 41.00 or the VAT number looks like a pattern; (3) run `check_totals` (MCP) or
 `rtlprint totals reading.json` on the numbers: a misread digit (a 6 taken for an 8) breaks a
 quantity x price, a sum or the VAT split, and the answer names the line, so look at the photo again
-there and never change a number only to make it add up; (4) ask the user for each missing value, and
+there and never change a number only to make it add up (rupiah or yen receipts: `"decimals": 0`;
+service, discount, rounding and no-VAT receipts: see the template reference); (4) ask the user for each missing value, and
 check an answer about something partly readable against the part you could read (the VAT number the
 user gives must start and end with the digits you saw); (5) the photo gives the layout and the
 items: the new receipt's date, time and number belong to the new sale, never copy the old ones into

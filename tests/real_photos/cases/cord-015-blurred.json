@@ -1,0 +1,58 @@
+{
+ "id": "cord-015-blurred",
+ "dataset": "CORD-v2 (naver-clova-ix/cord-v2), split test",
+ "row": 15,
+ "image_id": 15,
+ "photo": "made worse on purpose (see degrade.py)",
+ "degrade": {
+  "blur": 2.2,
+  "scale": 0.5,
+  "fade": 0.6,
+  "tilt": 1.5,
+  "noise": 10,
+  "jpeg_quality": 22
+ },
+ "truth": {
+  "total": "63.000",
+  "paid": "70.000",
+  "change": "7.000",
+  "item_amounts": [
+   "25.000",
+   "38.000"
+  ]
+ },
+ "reading": {
+  "decimals": 0,
+  "items": [
+   {
+    "name": "Lemon Tea (L)",
+    "qty": "1",
+    "amount": "25,000"
+   },
+   {
+    "name": "Caramel Small",
+    "qty": "1",
+    "amount": "38,000"
+   }
+  ],
+  "total": null,
+  "paid": "70,000",
+  "change": "7,000"
+ },
+ "expect": {
+  "ok": true,
+  "complete": false,
+  "counts": {
+   "ok": 2,
+   "note": 0,
+   "mismatch": 0,
+   "missing": 2
+  },
+  "candidates": [
+   {
+    "where": "lines",
+    "text": "the total is not read, so the line amounts cannot be added up against it; the 2 amounts add up to 63000, so it would be that"
+   }
+  ]
+ }
+}

@@ -1,0 +1,49 @@
+{
+ "id": "cord-049",
+ "dataset": "CORD-v2 (naver-clova-ix/cord-v2), split test",
+ "row": 49,
+ "image_id": 49,
+ "photo": "clear phone photo or scan",
+ "why": "The first reading left vat_rate out; the tool answered 'if this receipt has no VAT at all, set vat_rate to 0'. This is the corrected reading.",
+ "truth": {
+  "subtotal": "23,000",
+  "total": "23,000",
+  "paid": "50,000",
+  "change": "27,000",
+  "item_amounts": [
+   "12,000",
+   "11,000"
+  ]
+ },
+ "reading": {
+  "decimals": 0,
+  "items": [
+   {
+    "name": "Ptgs Eggtart",
+    "qty": "1",
+    "amount": "12000"
+   },
+   {
+    "name": "Choco Melt",
+    "qty": "1",
+    "amount": "11000"
+   }
+  ],
+  "subtotal": "23000",
+  "total": "23000",
+  "paid": "50000",
+  "change": "27000",
+  "vat_rate": "0"
+ },
+ "expect": {
+  "ok": true,
+  "complete": true,
+  "counts": {
+   "ok": 5,
+   "note": 0,
+   "mismatch": 0,
+   "missing": 0
+  },
+  "candidates": []
+ }
+}

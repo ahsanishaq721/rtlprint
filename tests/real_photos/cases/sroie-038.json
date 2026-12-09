@@ -1,0 +1,45 @@
+{
+ "id": "sroie-038",
+ "dataset": "SROIE 2019 (jsdnrs/ICDAR2019-SROIE), split test",
+ "row": 38,
+ "receipt_key": "X51005447851",
+ "photo": "clear phone photo or scan",
+ "truth": {
+  "total": "1.70"
+ },
+ "printed_text_check": {
+  "found_in_dataset_text": [
+   "total=1.70",
+   "paid=100.00",
+   "change=98.30",
+   "items[0].price=1.70",
+   "items[0].amount=1.70"
+  ],
+  "not_found": []
+ },
+ "reading": {
+  "items": [
+   {
+    "name": "REVIVE 500ML",
+    "qty": "1",
+    "price": "1.70",
+    "amount": "1.70"
+   }
+  ],
+  "vat_rate": "0",
+  "total": "1.70",
+  "paid": "100.00",
+  "change": "98.30"
+ },
+ "expect": {
+  "ok": true,
+  "complete": true,
+  "counts": {
+   "ok": 3,
+   "note": 0,
+   "mismatch": 0,
+   "missing": 0
+  },
+  "candidates": []
+ }
+}

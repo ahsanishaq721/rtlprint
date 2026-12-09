@@ -1,0 +1,53 @@
+{
+ "id": "cord-008",
+ "dataset": "CORD-v2 (naver-clova-ix/cord-v2), split test",
+ "row": 8,
+ "image_id": 8,
+ "photo": "clear phone photo or scan",
+ "truth": {
+  "subtotal": "45,455",
+  "vat": "4,545",
+  "total": "50,000",
+  "paid": "50,000",
+  "item_amounts": [
+   "45,455"
+  ]
+ },
+ "reading": {
+  "items": [
+   {
+    "name": "[REG] BLACK SAKURA",
+    "qty": "1",
+    "amount": "45,455"
+   },
+   {
+    "name": "COOKIE DOH SAUCES",
+    "qty": "1",
+    "amount": "0"
+   },
+   {
+    "name": "NATA DE COCO",
+    "qty": "1",
+    "amount": "0"
+   }
+  ],
+  "subtotal": "45,455",
+  "vat": "4,545",
+  "vat_rate": "10",
+  "prices_include_vat": false,
+  "total": "50,000",
+  "paid": "50,000",
+  "decimals": 0
+ },
+ "expect": {
+  "ok": true,
+  "complete": true,
+  "counts": {
+   "ok": 5,
+   "note": 2,
+   "mismatch": 0,
+   "missing": 0
+  },
+  "candidates": []
+ }
+}

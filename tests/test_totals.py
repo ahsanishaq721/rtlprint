@@ -256,3 +256,172 @@ def test_cli_exit_codes_and_utf8(tmp_path):
     broken.write_text("{not json", encoding="utf-8")
     result = subprocess.run([sys.executable, "-m", "rtlprint", "totals", str(broken)], capture_output=True)
     assert result.returncode == 2 and b"Traceback" not in result.stderr
+
+
+# ---- what real photos needed (9 Dec 2026: CORD and SROIE receipts, see tests/real_photos) ------------
+
+IDR = {  # whole amounts, VAT added on top, as on Indonesian receipts
+    "decimals": 0, "items": [{"name": "Cake", "qty": "1", "amount": "45,455"}],
+    "subtotal": "45,455", "vat": "4,545", "vat_rate": "10", "prices_include_vat": False, "total": "50,000",
+}
+
+
+def test_a_receipt_with_whole_amounts_rounds_to_whole_units():
+    r = check_reading(IDR)
+    assert r.ok and r.complete
+    assert any(f.status == "note" and f.where == "VAT" for f in r.findings)  # 4545.5 printed as 4545
+    assert "4545" in str(r) and "4545.00" not in str(r)  # printed without decimals
+
+
+def test_whole_amounts_without_decimals_0_are_flagged_with_the_hint():
+    data = {k: v for k, v in IDR.items() if k != "decimals"}
+    r = check_reading(data)
+    vat = next(f for f in r.findings if f.where == "VAT")
+    assert vat.status == "mismatch" and "set decimals to 0" in vat.text
+
+
+def test_a_hint_about_decimals_is_not_given_when_an_amount_has_cents():
+    data = {k: v for k, v in IDR.items() if k != "decimals"} | {"vat": "4,545.30"}
+    vat = next(f for f in check_reading(data).findings if f.where == "VAT")
+    assert vat.status == "mismatch" and "decimals" not in vat.text
+
+
+def test_a_wrong_digit_is_still_caught_on_a_whole_amount_receipt():
+    r = check_reading(IDR | {"vat": "4,645"})
+    assert not r.ok
+
+
+def test_a_dot_used_as_a_thousands_mark_is_explained():
+    with pytest.raises(ValueError, match="thousands mark.*43636"):
+        check_reading({"items": [{"amount": "43.636"}], "total": "43.636"})
+    with pytest.raises(ValueError, match="no decimals"):
+        check_reading({"decimals": 0, "items": [{"amount": "4.5"}]})
+
+
+@pytest.mark.parametrize("value", [1, 3, "0", True, None, 3.0, 2.0])
+def test_decimals_is_0_or_2_only(value):
+    with pytest.raises(ValueError, match="decimals must be 2"):
+        check_reading({"items": [{"amount": "1"}], "decimals": value})
+
+
+SERVICE = {  # a restaurant: service charge, then VAT on subtotal + service (a real Seoul-style BBQ receipt)
+    "decimals": 0, "items": [{"qty": "2", "amount": "194,000"}, {"qty": "1", "amount": "75,000"}, {"qty": "1", "amount": "100,000"}],
+    "subtotal": "369,000", "service": "18,450", "vat": "38,745", "vat_rate": "10", "prices_include_vat": False,
+    "total": "426,195",
+}
+
+
+def test_a_service_charge_is_in_the_vat_base_and_in_the_total():
+    r = check_reading(SERVICE)
+    assert r.complete and r.count("mismatch") == 0
+    assert "service 18450" in str(r)
+
+
+def test_a_service_charge_that_is_left_out_makes_vat_and_total_disagree():
+    data = {k: v for k, v in SERVICE.items() if k != "service"}
+    r = check_reading(data)
+    assert r.count("mismatch") == 2
+
+
+def test_vat_not_charged_on_the_service_line():
+    data = SERVICE | {"vat": "36,900", "total": "424,350", "vat_on_service": False}
+    assert check_reading(data).complete
+    # the default says what to try when VAT disagrees because of the service line
+    wrong = check_reading(SERVICE | {"vat": "36,900"})
+    assert "vat_on_service false" in str(wrong)
+
+
+def test_a_wrong_service_amount_is_caught():
+    assert not check_reading(SERVICE | {"service": "18,540"}).ok
+
+
+def test_an_unread_service_charge_is_listed_and_nothing_that_depends_on_it_is_called_wrong():
+    r = check_reading(SERVICE | {"service": None})
+    assert r.ok and not r.complete
+    assert ("missing", "service") in statuses(r)
+    assert not any(f.where in ("VAT", "total") for f in r.findings)
+
+
+def test_a_discount_comes_off_before_vat():
+    data = {"items": [{"amount": "100.00"}], "subtotal": "100.00", "discount": "10.00", "vat": "13.50",
+            "vat_rate": "15", "prices_include_vat": False, "total": "103.50"}
+    assert check_reading(data).complete
+    assert not check_reading(data | {"vat": "15.00", "total": "105.00"}).ok
+
+
+def test_a_rounding_line_keeps_its_sign_and_an_unread_one_gets_a_candidate():
+    data = {"items": [{"amount": "52.84"}], "subtotal": "52.84", "vat": "3.17", "vat_rate": "6",
+            "prices_include_vat": False, "rounding": "-0.01", "total": "56.00"}
+    assert check_reading(data).complete
+    assert not check_reading(data | {"rounding": "0.01"}).ok  # the sign matters
+    r = check_reading(data | {"rounding": None})
+    cand = next(f for f in r.findings if f.where == "rounding" and "would be" in f.text)
+    assert "-0.01" in cand.text
+
+
+def test_rounding_and_discount_with_vat_inside_the_prices():
+    data = {"items": [{"amount": "10.00"}, {"amount": "5.00"}], "discount": "1.00", "rounding": "0.02",
+            "total": "14.02", "vat_rate": "0"}
+    assert check_reading(data).complete
+    assert not check_reading(data | {"total": "15.02"}).ok
+
+
+def test_a_unit_price_before_vat_with_the_amount_after_it_is_a_note_not_a_mistake():
+    data = {"items": [{"qty": "1", "price": "1.70", "amount": "1.80"}, {"qty": "1", "price": "3.50", "amount": "3.71"}],
+            "subtotal": "5.20", "vat": "0.31", "vat_rate": "6", "total": "5.51"}
+    r = check_reading(data)
+    assert r.ok
+    assert [f.status for f in r.findings if f.where.startswith("item")] == ["note", "note"]
+    # a real misread still fails: 1.70 x 1.06 is 1.80, not 1.90
+    wrong = check_reading(data | {"items": [{"qty": "1", "price": "1.70", "amount": "1.90"}, data["items"][1]]})
+    assert not wrong.ok
+
+
+def test_no_vat_receipt_with_the_default_rate_gets_a_hint():
+    r = check_reading({"items": [{"amount": "23000"}], "subtotal": "23000", "total": "23000", "decimals": 0})
+    assert not r.ok and "set vat_rate to 0" in str(r)
+    assert check_reading({"items": [{"amount": "23000"}], "subtotal": "23000", "total": "23000",
+                          "decimals": 0, "vat_rate": "0"}).complete
+
+
+def test_an_unread_total_shows_what_the_lines_add_up_to():
+    r = check_reading({"decimals": 0, "items": [{"amount": "25,000"}, {"amount": "38,000"}], "total": None})
+    assert "63000" in str(r) and not r.complete
+
+
+def test_an_unread_price_and_amount_give_a_price_candidate_when_the_quantity_is_known():
+    r = check_reading({"items": [{"qty": "4", "price": None, "amount": None}], "subtotal": "52.84", "vat": "3.17",
+                       "vat_rate": "6", "prices_include_vat": False, "total": "56.00"})
+    assert "price would be 13.21" in str(r)
+
+
+def test_a_wrong_mismatch_message_says_what_to_do_when_the_digits_are_right():
+    text = str(check_reading(with_item(0, amount="14.00")))
+    assert "Do not change a number just to make it add up" in text
+    assert "tell the owner" in text
+
+
+def test_every_key_of_a_reading_is_in_the_mcp_schema_and_the_guide():
+    from pathlib import Path
+
+    from rtlprint import mcp_server, totals
+
+    assert set(mcp_server.READING_SCHEMA["properties"]) == set(totals._KEYS)
+    guide = (Path(__file__).resolve().parent.parent / "src" / "rtlprint" / "guide.md").read_text(encoding="utf-8")
+    for key in totals._KEYS:
+        assert f"`{key}`" in guide or f'"{key}"' in guide, key
+
+
+@pytest.mark.parametrize("value", ["no", "false", 0, 1, None])
+def test_vat_on_service_is_true_or_false_only(value):
+    with pytest.raises(ValueError, match="vat_on_service must be true or false"):
+        check_reading({"items": [{"amount": "1"}], "vat_on_service": value})
+
+
+def test_paid_or_change_printed_with_a_minus_gets_a_hint():
+    base = {"items": [{"amount": "6.00"}], "total": "6.00", "vat_rate": "0"}
+    for paid, change in (("-10.00", "4.00"), ("10.00", "-4.00")):
+        r = check_reading(base | {"paid": paid, "change": change})
+        assert not r.ok and "written as positive numbers" in str(r)
+    assert check_reading(base | {"paid": "10.00", "change": "4.00"}).complete
+    assert "written as positive" not in str(check_reading(base | {"paid": "10.00", "change": "5.00"}))

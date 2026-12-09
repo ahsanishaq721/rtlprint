@@ -1,0 +1,53 @@
+{
+ "id": "sroie-036-blurred",
+ "dataset": "SROIE 2019 (jsdnrs/ICDAR2019-SROIE), split test",
+ "row": 36,
+ "receipt_key": "X51005447842",
+ "photo": "made worse on purpose (see degrade.py)",
+ "degrade": {
+  "blur": 1.6,
+  "scale": 0.6,
+  "fade": 0.6,
+  "tilt": 1.5,
+  "noise": 10,
+  "jpeg_quality": 22
+ },
+ "truth": {
+  "total": "0.90"
+ },
+ "printed_text_check": {
+  "found_in_dataset_text": [
+   "total=0.90",
+   "paid=5.00",
+   "change=4.10",
+   "items[0].price=0.90",
+   "items[0].amount=0.90"
+  ],
+  "not_found": []
+ },
+ "reading": {
+  "items": [
+   {
+    "name": "GB CR-CORN",
+    "qty": "1",
+    "price": "0.90",
+    "amount": "0.90"
+   }
+  ],
+  "vat_rate": "0",
+  "total": "0.90",
+  "paid": "5.00",
+  "change": "4.10"
+ },
+ "expect": {
+  "ok": true,
+  "complete": true,
+  "counts": {
+   "ok": 3,
+   "note": 0,
+   "mismatch": 0,
+   "missing": 0
+  },
+  "candidates": []
+ }
+}

@@ -1,0 +1,60 @@
+{
+ "id": "cord-033",
+ "dataset": "CORD-v2 (naver-clova-ix/cord-v2), split test",
+ "row": 33,
+ "image_id": 33,
+ "photo": "clear phone photo or scan",
+ "why": "The one MISMATCH is real and correct: this receipt works its VAT out on 195,570 (lines before the 67,000 discount, plus service), not on the printed subtotal. The tool says so and does not change a number.",
+ "truth": {
+  "subtotal": "117,500",
+  "service": "11,070",
+  "vat": "19,557",
+  "total": "148,127",
+  "item_amounts": [
+   "50,500",
+   "67,000",
+   "67,000"
+  ]
+ },
+ "reading": {
+  "decimals": 0,
+  "items": [
+   {
+    "name": "GRILLED BABY POTATO",
+    "qty": "1",
+    "amount": "50500"
+   },
+   {
+    "name": "HOT TUNA",
+    "qty": "1",
+    "amount": "67000"
+   },
+   {
+    "name": "HOT TUNA",
+    "qty": "1",
+    "amount": "67000"
+   },
+   {
+    "name": "Disc -100%(ITM06)",
+    "amount": "-67000"
+   }
+  ],
+  "subtotal": "117500",
+  "service": "11070",
+  "vat": "19557",
+  "vat_rate": "10",
+  "prices_include_vat": false,
+  "total": "148127"
+ },
+ "expect": {
+  "ok": false,
+  "complete": false,
+  "counts": {
+   "ok": 6,
+   "note": 0,
+   "mismatch": 1,
+   "missing": 0
+  },
+  "candidates": []
+ }
+}

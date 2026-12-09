@@ -1,0 +1,58 @@
+{
+ "id": "cord-013",
+ "dataset": "CORD-v2 (naver-clova-ix/cord-v2), split test",
+ "row": 13,
+ "image_id": 13,
+ "photo": "clear phone photo or scan",
+ "truth": {
+  "subtotal": "46.636",
+  "vat": "4.664",
+  "total": "51.300",
+  "paid": "52.000",
+  "change": "700",
+  "item_amounts": [
+   "43.636",
+   "3,000"
+  ]
+ },
+ "reading": {
+  "decimals": 0,
+  "items": [
+   {
+    "name": "BASO KUAH",
+    "qty": "1",
+    "price": "43636",
+    "amount": "43636"
+   },
+   {
+    "name": "A.MINERAL GELAS",
+    "qty": "1",
+    "price": "3000",
+    "amount": "3000"
+   }
+  ],
+  "subtotal": "46636",
+  "vat": null,
+  "vat_rate": "10",
+  "prices_include_vat": false,
+  "total": "51300",
+  "paid": "52000",
+  "change": "700"
+ },
+ "expect": {
+  "ok": true,
+  "complete": false,
+  "counts": {
+   "ok": 4,
+   "note": 0,
+   "mismatch": 0,
+   "missing": 1
+  },
+  "candidates": [
+   {
+    "where": "VAT",
+    "text": "not read; 10% VAT on 46636 would be 4664"
+   }
+  ]
+ }
+}

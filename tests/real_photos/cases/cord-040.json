@@ -1,0 +1,47 @@
+{
+ "id": "cord-040",
+ "dataset": "CORD-v2 (naver-clova-ix/cord-v2), split test",
+ "row": 40,
+ "image_id": 40,
+ "photo": "clear phone photo or scan",
+ "truth": {
+  "total": "68,000",
+  "paid": "100,000",
+  "change": "32,000",
+  "item_amounts": [
+   "54,000",
+   "14,000"
+  ]
+ },
+ "reading": {
+  "items": [
+   {
+    "name": "Snack Lestari All",
+    "qty": "2",
+    "price": "27,000",
+    "amount": "54,000"
+   },
+   {
+    "name": "Bakery Aneka Sisir banana,Pizza,...",
+    "qty": "2",
+    "price": "7,000",
+    "amount": "14,000"
+   }
+  ],
+  "total": "68,000",
+  "paid": "100,000",
+  "change": "32,000",
+  "decimals": 0
+ },
+ "expect": {
+  "ok": true,
+  "complete": true,
+  "counts": {
+   "ok": 4,
+   "note": 0,
+   "mismatch": 0,
+   "missing": 0
+  },
+  "candidates": []
+ }
+}

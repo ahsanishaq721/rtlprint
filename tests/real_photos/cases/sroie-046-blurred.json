@@ -1,0 +1,59 @@
+{
+ "id": "sroie-046-blurred",
+ "dataset": "SROIE 2019 (jsdnrs/ICDAR2019-SROIE), split test",
+ "row": 46,
+ "receipt_key": "X51005568892",
+ "photo": "made worse on purpose (see degrade.py)",
+ "degrade": {
+  "blur": 1.6,
+  "scale": 0.55,
+  "fade": 0.5,
+  "tilt": 1.5,
+  "noise": 10,
+  "jpeg_quality": 22
+ },
+ "truth": {
+  "total": "26.00",
+  "rounding": "0.01"
+ },
+ "printed_text_check": {
+  "found_in_dataset_text": [
+   "subtotal=24.52",
+   "vat=1.47",
+   "total=26.00",
+   "paid=26.00",
+   "change=0.00",
+   "rounding=0.01"
+  ],
+  "not_found": []
+ },
+ "reading": {
+  "items": [
+   {
+    "name": "PROBMK 10W LED STICK",
+    "qty": null,
+    "price": null,
+    "amount": null
+   }
+  ],
+  "subtotal": "24.52",
+  "vat": "1.47",
+  "vat_rate": "6",
+  "prices_include_vat": false,
+  "rounding": "0.01",
+  "total": "26.00",
+  "paid": "26.00",
+  "change": "0.00"
+ },
+ "expect": {
+  "ok": true,
+  "complete": false,
+  "counts": {
+   "ok": 3,
+   "note": 0,
+   "mismatch": 0,
+   "missing": 2
+  },
+  "candidates": []
+ }
+}

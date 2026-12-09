@@ -1,0 +1,52 @@
+{
+ "id": "sroie-043",
+ "dataset": "SROIE 2019 (jsdnrs/ICDAR2019-SROIE), split test",
+ "row": 43,
+ "receipt_key": "X51005568887",
+ "photo": "clear phone photo or scan",
+ "truth": {
+  "total": "7.20",
+  "rounding": "0.00"
+ },
+ "printed_text_check": {
+  "found_in_dataset_text": [
+   "subtotal=6.79",
+   "vat=0.41",
+   "total=7.20",
+   "paid=7.20",
+   "discount=0.00",
+   "rounding=0.00",
+   "items[0].price=6.00",
+   "items[0].amount=7.20"
+  ],
+  "not_found": []
+ },
+ "reading": {
+  "items": [
+   {
+    "name": "3/4\" ALUMINIUM ROD",
+    "qty": "1.2",
+    "price": "6.00",
+    "amount": "7.20"
+   }
+  ],
+  "subtotal": "6.79",
+  "vat": "0.41",
+  "vat_rate": "6",
+  "total": "7.20",
+  "paid": "7.20",
+  "discount": "0.00",
+  "rounding": "0.00"
+ },
+ "expect": {
+  "ok": true,
+  "complete": true,
+  "counts": {
+   "ok": 5,
+   "note": 1,
+   "mismatch": 0,
+   "missing": 0
+  },
+  "candidates": []
+ }
+}

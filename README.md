@@ -11,7 +11,7 @@
 Send Arabic to a receipt printer as plain text and it often comes out backwards, with every letter cut apart ([a real example](https://github.com/python-escpos/python-escpos/issues/633)). RtlPrint draws the whole receipt as a picture at your printer's exact width, then gives you the bytes to print it. The Arabic joins, each line reads right to left, and prices and VAT numbers stay the right way round.
 
 > [!NOTE]
-> RtlPrint is new (version 0.1, not on PyPI yet). Its tests pass on Windows and Linux, but it hasn't been tested on a real printer yet: the printer bytes are tested, not a printed receipt. If you have a thermal printer, [tell us how it went](https://github.com/ahsanishaq721/rtlprint/issues/new?template=2-printer-report.yml).
+> RtlPrint is new (version 0.1, not on PyPI yet). Its tests pass on Windows and Linux, but nobody has printed with it on a real printer yet. If you have a thermal printer, [tell us how it went](https://github.com/ahsanishaq721/rtlprint/issues/new?template=2-printer-report.yml).
 
 ## What the receipts look like
 
@@ -32,9 +32,15 @@ All three were drawn by RtlPrint ([`docs/make_images.py`](docs/make_images.py)).
 
 ## Quick start
 
+You need Python 3.10 or newer.
+
+**1. Install**
+
 ```bash
 pip install git+https://github.com/ahsanishaq721/rtlprint
 ```
+
+**2. Make a receipt and look at it**
 
 ```python
 from rtlprint import Receipt
@@ -44,11 +50,13 @@ r.title("مقهى النخلة")
 r.row("قهوة / Coffee", "30.00")
 r.total("الإجمالي / Total", "30.00")
 
-r.png("receipt.png")                    # 1. look at it
-data = r.escpos()                       # 2. the bytes for the printer
+r.png("receipt.png")                    # open this picture
+data = r.escpos()                       # the same receipt, as bytes for the printer
 ```
 
-Send `data` to the printer. Network receipt printers usually take print data on port 9100:
+**3. Print it**
+
+Network receipt printers usually take print data on port 9100:
 
 ```python
 import socket
@@ -60,11 +68,7 @@ with socket.create_connection((PRINTER_IP, 9100)) as s:
 
 For USB and Bluetooth printers, use [python-escpos](https://github.com/python-escpos/python-escpos): `printer._raw(data)`.
 
-## How it works
-
-![You give RtlPrint Python code, a JSON template, or a request to your AI assistant. RtlPrint joins the Arabic letters, puts each line in reading order, lays it out at your paper width and draws black and white dots. You get a PNG to look at and ESC/POS bytes for your receipt printer.](docs/images/how-it-works.png)
-
-Because the printer gets a picture, it doesn't need an Arabic font or an Arabic code page. The PNG shows exactly the dots that are sent to the printer.
+**Don't want to write code?** [Add RtlPrint to your AI assistant](#ai-assistants-mcp-server) and ask for a receipt in plain words, or [give it a photo of an old one](#try-it-a-receipt-from-a-photo).
 
 ## Pick how you use it
 
@@ -75,6 +79,12 @@ Because the printer gets a picture, it doesn't need an Arabic font or an Arabic 
 | Asking Claude, Codex, Cursor, Copilot or Gemini | the MCP server: your assistant makes the receipt and gets a picture of it back | [AI assistants](#ai-assistants-mcp-server) |
 | Letting an AI write your code | the agent skill: it teaches your assistant the rules | [Agent skill](#agent-skill) |
 | Copying a paper receipt from a photo | the MCP server, with `check_totals` to catch a misread number | [A receipt from a photo](#try-it-a-receipt-from-a-photo) |
+
+## How it works
+
+![You give RtlPrint Python code, a JSON template, or a request to your AI assistant. RtlPrint joins the Arabic letters, puts each line in reading order, lays it out at your paper width and draws black and white dots. You get a PNG to look at and ESC/POS bytes for your receipt printer.](docs/images/how-it-works.png)
+
+Because the printer gets a picture, it doesn't need an Arabic font or an Arabic code page. The PNG shows exactly the dots that are sent to the printer.
 
 ## Python
 
@@ -284,10 +294,12 @@ A shop owner writes this to an AI assistant that has the RtlPrint server:
 
 ![On the left, the shop owner's request in English with Arabic names. On the right, the Arabic and English receipt made from it, with an item table, VAT lines and a Saudi e-invoice QR code.](docs/images/demo-from-words.png)
 
-[`examples/from-words`](examples/from-words) has the request ([`brief.md`](examples/from-words/brief.md)), the template that came out ([`receipt.json`](examples/from-words/receipt.json)) and the picture ([`receipt.png`](examples/from-words/receipt.png)). To watch the assistant's side of it, run the demo. It needs no AI model, no account and no internet:
+[`examples/from-words`](examples/from-words) has the request ([`brief.md`](examples/from-words/brief.md)), the template that came out ([`receipt.json`](examples/from-words/receipt.json)) and the picture ([`receipt.png`](examples/from-words/receipt.png)). To watch the assistant's side of it, run the demo. It needs no AI model and no internet once it is installed:
 
 ```bash
-pip install "rtlprint[mcp] @ git+https://github.com/ahsanishaq721/rtlprint"
+git clone https://github.com/ahsanishaq721/rtlprint
+cd rtlprint
+pip install ".[mcp]"
 python examples/from-words/demo.py
 ```
 
@@ -297,7 +309,46 @@ The drafts are written by hand for the demo. The final template was written by C
 
 ### Try it: a receipt from a photo
 
-A shop owner sends the assistant a photo of the receipt their old cash register prints, and writes:
+Have an old paper receipt? Your assistant can make the same one for your new printer.
+
+1. [Add the RtlPrint server](#ai-assistants-mcp-server) to an assistant that can look at pictures.
+2. Give it a clear photo of the receipt and write: *"Make this receipt for my 58 mm printer, in Arabic and English. Check the numbers with check_totals. Tell me what you can't read, don't guess it."*
+3. Answer its questions about what it couldn't read.
+4. Look at the picture it makes, compare it with your paper, then print the `.bin` file.
+
+**Why `check_totals`?** In a photo a 6 can look like an 8. The numbers on a receipt must add up, so a wrong digit usually breaks a sum, and `check_totals` names the line:
+
+![Before: a first reading of the photo where a 6 was read as 8 and a faded amount was guessed as 47.00, and check_totals reports 3 wrong sums. After: the owner confirmed the amount, and check_totals reports 10 fine, 0 wrong.](docs/images/check-totals.png)
+
+You can run the same check without an AI. Write the numbers in `reading.json` (`null` for a number you can't read):
+
+```json
+{
+  "items": [
+    {"name": "Milk", "qty": 2, "price": "6.50", "amount": "13.00"},
+    {"name": "Water", "qty": 8, "price": "1.50", "amount": "9.00"}
+  ],
+  "total": "22.00", "paid": "50.00", "change": "28.00"
+}
+```
+
+```bash
+rtlprint totals reading.json
+```
+
+The answer starts like this. The water was 6 bottles, not 8:
+
+```console
+Receipt arithmetic: 3 fine, 1 wrong, 0 to confirm.
+OK       item 1 (Milk): 2 x 6.50 = 13.00
+MISMATCH item 2 (Water): 8 x 1.50: worked out 12.00, printed 9.00; a digit in the quantity, the price or the amount was probably misread
+```
+
+VAT is 15% unless you set `vat_rate`. Service charge, discount, rounding and money without decimals work too: `rtlprint guide` lists every key.
+
+#### A full example
+
+A shop owner sends a photo of the receipt their old cash register prints, and writes:
 
 > This is a photo of the receipt my old cash register prints (photo.jpg). I bought a new 58 mm Bluetooth printer.
 >
@@ -307,35 +358,55 @@ A shop owner sends the assistant a photo of the receipt their old cash register 
 
 ![On the left, a photo of an old paper receipt with a coffee stain over the VAT number and a faded amount. On the right, the new Arabic and English receipt with the same items, a simplified tax invoice title and a Saudi e-invoice QR code.](docs/images/demo-from-photo.png)
 
-A photo is where a wrong number sneaks in: a 6 looks like an 8, and a faded amount is easy to fill in with a guess. So the assistant works in this order. The picture below shows the check on this sample: first with two mistakes (before), then with the owner's answer (after).
-
-![Before: a first reading of the photo where a 6 was read as 8 and a faded amount was guessed as 47.00, and check_totals reports 3 wrong sums. After: the owner confirmed the amount, and check_totals reports 10 fine, 0 wrong.](docs/images/check-totals.png)
-
-1. It reads the photo field by field and writes down only what it can read. What it can't read stays empty and is listed ([`reading.json`](examples/from-photo/reading.json)). Here two things are hidden on purpose: a coffee stain covers 5 of the 15 digits of the VAT number, and the ink has faded away on the amount of one line.
-2. It runs `check_totals` on the numbers: quantity times price for every line, the lines against the total, the VAT split, cash minus total. A misread digit breaks one of these and the answer names the line. A value that was not read is listed as missing, never filled in.
-3. It asks the owner for what is missing. The owner answers ([`owner-reply.md`](examples/from-photo/owner-reply.md)):
+The assistant could not read two things: a coffee stain covers 5 digits of the VAT number, and the amount of one line has faded. It asked, and the owner answered:
 
 > - The VAT number is 399999999900003.
 > - Yes, the rice is 41.00.
 > - The next receipt number is 000418.
 
-4. The answer about the VAT number is checked against the digits that could be read (3999999, then 5 hidden, then 003), the sums are checked again, and only then the receipt is drawn, scan-checked and saved. That check catches a wrong length, start or end; a wrong digit under the stain still fits, so those digits are the owner's word.
-
-The old receipt gives the layout and the items. The date, time and number of the new receipt are the new sale's, and the owner's system should supply them: never copy the old date into a QR code.
+Run it yourself. It needs no AI model and no internet once it is installed:
 
 ```bash
-pip install "rtlprint[mcp] @ git+https://github.com/ahsanishaq721/rtlprint"
+git clone https://github.com/ahsanishaq721/rtlprint
+cd rtlprint
+pip install ".[mcp]"
 python examples/from-photo/demo.py
 ```
 
-[`demo.py`](examples/from-photo/demo.py) runs steps 2 to 4 against the real `rtlprint-mcp` server over stdio, with no AI model and no internet. It first sends a **staged** first reading with two mistakes (a 6 read as an 8, and the faded amount guessed as 47.00) to show what `check_totals` says about them.
+<details>
+<summary><b>What happens in each step, and what is staged</b></summary>
 
-What is real and what is staged:
+1. The assistant writes down only what it can read ([`reading.json`](examples/from-photo/reading.json)). The rest stays empty and goes on a list.
+2. `check_totals` checks quantity times price, the lines against the total, the VAT, and cash minus total. A value that was not read is listed as missing, never filled in.
+3. The owner answers ([`owner-reply.md`](examples/from-photo/owner-reply.md)). The VAT number must fit the digits that could be read (3999999, then 5 hidden, then 003). A wrong digit under the stain would still fit, so those 5 digits are the owner's word.
+4. The sums are checked again, and only then the receipt is drawn, scan-checked and saved. Its date, time and number belong to the new sale: never copy the old date into a QR code.
+
+[`demo.py`](examples/from-photo/demo.py) runs steps 2 to 4 against the real `rtlprint-mcp` server. It first sends a **staged** reading with two mistakes (a 6 read as an 8, and the faded amount guessed as 47.00) to show what `check_totals` says about them.
 
 - [`photo.jpg`](examples/from-photo/photo.jpg) is **made up**: no camera and no real shop. [`make_photo.py`](examples/from-photo/make_photo.py) draws it from [`truth.json`](examples/from-photo/truth.json) and adds the paper, stain, fade, tilt, shadow and noise.
 - [`reading.json`](examples/from-photo/reading.json) is what Claude Code wrote after looking at the photo. The same session also wrote the sample, so this is not a blind test. The tests compare the reading with `truth.json`: every value read is right, the two hidden ones are listed, and the hidden digits appear nowhere in the reading. Try it with a photo of your own receipt.
 - The staged first reading and the owner's answers are written by hand for the demo.
-- Not tested: a real photo from a real phone, other people's receipts, and a printed receipt.
+
+</details>
+
+<details>
+<summary><b>Tested on 25 real receipt photos</b></summary>
+
+The sample above is made up, so the check was also tried on 25 real receipts from two open datasets, CORD-v2 (phone photos) and SROIE (scans). Six of them were made worse on purpose: blurred, faded, noisy and tilted.
+
+| What we checked | Result |
+|---|---|
+| Numbers Claude Code read, compared with the datasets | all the same; what it could not read was left empty |
+| A wrong digit put in on purpose, on the 19 receipts where everything could be read and adds up | 634 tries on numbers that another number can check, all caught |
+| Receipts that `check_totals` still calls wrong | 1 of 25: the shop worked out its VAT before a discount, a rule the check does not know |
+
+**What it can't catch:** a difference of a cent or so (shops round too), a wrong quantity when no unit price is printed, a wrong cash amount when no change is printed, and a wrong number that happens to fit the sums.
+
+**Not tested:** real Arabic or Saudi receipts (these are Indonesian and Malaysian), other AI models, and a print on paper. One model read each photo once, so this is not a score for how well an AI reads photos.
+
+The photos are not in this repository, only the numbers. Sources, licences and method: [`tests/real_photos`](tests/real_photos/README.md).
+
+</details>
 
 ## Agent skill
 
@@ -372,7 +443,7 @@ gemini skills install https://github.com/ahsanishaq721/rtlprint.git --path skill
 ## Not done yet
 
 - A tested print on real printers
-- Reading a photo with a model beyond the one sample: only one made-up photo has been tried, and the same session that drew it read it
+- Reading photos with more than one model, and Saudi or Arabic receipts: one made-up photo and 25 real Indonesian and Malaysian ones were read by the same model, once ([details](tests/real_photos/README.md))
 - Standard (B2B) invoices: no layout with the buyer's details, no clearance or signing
 - Breaking very long words across lines, and the bidi control characters (LRI, RLI and the rest)
 - A Kotlin version for Android apps

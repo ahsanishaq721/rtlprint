@@ -21,10 +21,13 @@ The first release (0.1.0) is in progress. So far it has:
 - Agent skill in `skills/rtlprint`
 - Demo `examples/from-words`: a shop owner's request, the receipt made from it, and `demo.py`, which runs the real MCP server offline and shows an assistant fixing its drafts from the server's errors
 - `check_totals` (also `rtlprint totals` and the MCP tool): checks that the numbers read from a receipt add up (quantity x price, the lines against the total, the VAT split, paid minus total = change), so a misread digit from a photo is named; a value that could not be read is listed as missing and never filled in
+- `check_totals` now handles real receipts: `decimals: 0` for whole-amount money, `service`, `discount`, `rounding`, `vat_on_service`, a unit price before VAT, receipts with no VAT, a dot used as a thousands mark (explained, not just refused), and a candidate for an unread total, price or rounding line
+- `tests/real_photos`: 25 real receipt photos (CORD-v2 and SROIE, CC BY 4.0; six made worse on purpose) as numbers only, with their licences, and `tests/test_real_photos.py`: readings equal the datasets' numbers, the verdict of every case, the number worked out for an unreadable one equals the truth, and wrong digits are caught
 - Demo `examples/from-photo`: a made-up photo of an old paper receipt (a coffee stain over the VAT number, one faded amount), what Claude Code read from it, the owner's answers, the new receipt, a before and after picture of the check (`docs/images/check-totals.png`), and `demo.py` over the real MCP server
 
 ### Changed
 
+- The guide, skill and MCP schema describe the new `check_totals` keys; a MISMATCH now says to look at the photo again and that a receipt may follow a rule of its own
 - The guide and skill now say how to copy a receipt from a photo, that `zatca_qr` in a template makes tags 1 to 5 only, how a standard (B2B) invoice's QR differs (ZATCA makes it at clearance, tags 1 to 8: draw the text it returns with `qr`), and that `2 x 6.50` in one cell of an `rtl` receipt prints as `x 6.50 2`
 - The MCP server no longer logs every refused template on stderr (log level `WARNING`)
 - The guide, skill, README and `zatca.encode` docs now give the ZATCA QR time as the invoice's date and time with no zone (`2026-12-09T14:20:00`), as ZATCA's SDK 3.4.9 writes it; UTC with `Z` is accepted too; never the local time with `Z`. `encode` docs say how tags 6 to 9 are laid out

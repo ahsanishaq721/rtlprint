@@ -1,0 +1,47 @@
+{
+ "id": "cord-019",
+ "dataset": "CORD-v2 (naver-clova-ix/cord-v2), split test",
+ "row": 19,
+ "image_id": 19,
+ "photo": "clear phone photo or scan",
+ "truth": {
+  "subtotal": "160000",
+  "vat": "16000",
+  "total": "176000",
+  "item_amounts": [
+   "60000",
+   "100000"
+  ]
+ },
+ "reading": {
+  "items": [
+   {
+    "name": "AMBUSH DBL CHS",
+    "qty": "4",
+    "amount": "60000"
+   },
+   {
+    "name": "AMBUSH CHS BUR",
+    "qty": "10",
+    "amount": "100000"
+   }
+  ],
+  "subtotal": "160000",
+  "vat": "16000",
+  "vat_rate": "10",
+  "prices_include_vat": false,
+  "total": "176000",
+  "decimals": 0
+ },
+ "expect": {
+  "ok": true,
+  "complete": true,
+  "counts": {
+   "ok": 5,
+   "note": 0,
+   "mismatch": 0,
+   "missing": 0
+  },
+  "candidates": []
+ }
+}

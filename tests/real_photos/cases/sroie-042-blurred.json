@@ -1,0 +1,67 @@
+{
+ "id": "sroie-042-blurred",
+ "dataset": "SROIE 2019 (jsdnrs/ICDAR2019-SROIE), split test",
+ "row": 42,
+ "receipt_key": "X51005568885",
+ "photo": "made worse on purpose (see degrade.py)",
+ "degrade": {
+  "blur": 1.4,
+  "scale": 0.6,
+  "fade": 0.55,
+  "tilt": 1.5,
+  "noise": 10,
+  "jpeg_quality": 22
+ },
+ "truth": {
+  "total": "56.00",
+  "rounding": "-0.01"
+ },
+ "printed_text_check": {
+  "found_in_dataset_text": [
+   "subtotal=52.84",
+   "vat=3.17",
+   "total=56.00",
+   "paid=56.00",
+   "change=0.00"
+  ],
+  "not_found": []
+ },
+ "reading": {
+  "items": [
+   {
+    "name": "PROBMK 10W LED STICK",
+    "qty": "4",
+    "price": null,
+    "amount": null
+   }
+  ],
+  "subtotal": "52.84",
+  "vat": "3.17",
+  "vat_rate": "6",
+  "prices_include_vat": false,
+  "rounding": null,
+  "total": "56.00",
+  "paid": "56.00",
+  "change": "0.00"
+ },
+ "expect": {
+  "ok": true,
+  "complete": false,
+  "counts": {
+   "ok": 2,
+   "note": 0,
+   "mismatch": 0,
+   "missing": 4
+  },
+  "candidates": [
+   {
+    "where": "item 1",
+    "text": "for the lines to add up to the subtotal 52.84, its amount must be 52.84, so the price would be 13.21"
+   },
+   {
+    "where": "rounding",
+    "text": "the total 56.00 less (52.84 + VAT 3.17) would be -0.01"
+   }
+  ]
+ }
+}

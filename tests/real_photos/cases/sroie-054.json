@@ -1,0 +1,47 @@
+{
+ "id": "sroie-054",
+ "dataset": "SROIE 2019 (jsdnrs/ICDAR2019-SROIE), split test",
+ "row": 54,
+ "receipt_key": "X51005605332",
+ "photo": "clear phone photo or scan",
+ "truth": {
+  "total": "7.95"
+ },
+ "printed_text_check": {
+  "found_in_dataset_text": [
+   "subtotal=7.50",
+   "vat=0.45",
+   "total=7.95",
+   "paid=10.00",
+   "change=2.05",
+   "items[0].amount=7.95"
+  ],
+  "not_found": []
+ },
+ "reading": {
+  "items": [
+   {
+    "name": "CBE Rubber Band200gm",
+    "qty": "1",
+    "amount": "7.95"
+   }
+  ],
+  "subtotal": "7.50",
+  "vat": "0.45",
+  "vat_rate": "6",
+  "total": "7.95",
+  "paid": "10.00",
+  "change": "2.05"
+ },
+ "expect": {
+  "ok": true,
+  "complete": true,
+  "counts": {
+   "ok": 6,
+   "note": 0,
+   "mismatch": 0,
+   "missing": 0
+  },
+  "candidates": []
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "id": "cord-006",
+ "dataset": "CORD-v2 (naver-clova-ix/cord-v2), split test",
+ "row": 6,
+ "image_id": 6,
+ "photo": "clear phone photo or scan",
+ "truth": {
+  "total": "46,000",
+  "paid": "50,000",
+  "change": "4,000",
+  "item_amounts": [
+   "13,000",
+   "24,000",
+   "9,000"
+  ]
+ },
+ "reading": {
+  "items": [
+   {
+    "name": "EGG TART",
+    "qty": "1",
+    "amount": "13,000"
+   },
+   {
+    "name": "CHOCO CUSTARD PASTRY",
+    "qty": "2",
+    "amount": "24,000"
+   },
+   {
+    "name": "REDBEAN BREAD",
+    "qty": "1",
+    "amount": "9,000"
+   }
+  ],
+  "total": "46,000",
+  "paid": "50,000",
+  "change": "4,000",
+  "decimals": 0
+ },
+ "expect": {
+  "ok": true,
+  "complete": true,
+  "counts": {
+   "ok": 5,
+   "note": 0,
+   "mismatch": 0,
+   "missing": 0
+  },
+  "candidates": []
+ }
+}

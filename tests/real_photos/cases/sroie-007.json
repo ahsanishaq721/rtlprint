@@ -1,0 +1,73 @@
+{
+ "id": "sroie-007",
+ "dataset": "SROIE 2019 (jsdnrs/ICDAR2019-SROIE), split test",
+ "row": 7,
+ "receipt_key": "X51005230657",
+ "photo": "clear phone photo or scan",
+ "truth": {
+  "total": "7.95"
+ },
+ "printed_text_check": {
+  "found_in_dataset_text": [
+   "subtotal=7.50",
+   "vat=0.45",
+   "total=7.95",
+   "paid=10.00",
+   "change=2.05",
+   "items[0].price=1.70",
+   "items[0].amount=1.80",
+   "items[1].price=1.80",
+   "items[1].amount=1.91",
+   "items[2].price=3.50",
+   "items[2].amount=3.71",
+   "items[3].price=0.50",
+   "items[3].amount=0.53"
+  ],
+  "not_found": []
+ },
+ "reading": {
+  "items": [
+   {
+    "name": "20MM HERO PVC CONDUIT PIPE",
+    "qty": "1",
+    "price": "1.70",
+    "amount": "1.80"
+   },
+   {
+    "name": "15A PVC CONNECTOR",
+    "qty": "1",
+    "price": "1.80",
+    "amount": "1.91"
+   },
+   {
+    "name": "R & B-C/CLIP 8MM X 100PCS CABLE CLIPS",
+    "qty": "1",
+    "price": "3.50",
+    "amount": "3.71"
+   },
+   {
+    "name": "3\" X 3\" 2862 A1 PVC NUT BOX",
+    "qty": "1",
+    "price": "0.50",
+    "amount": "0.53"
+   }
+  ],
+  "subtotal": "7.50",
+  "vat": "0.45",
+  "vat_rate": "6",
+  "total": "7.95",
+  "paid": "10.00",
+  "change": "2.05"
+ },
+ "expect": {
+  "ok": true,
+  "complete": true,
+  "counts": {
+   "ok": 5,
+   "note": 4,
+   "mismatch": 0,
+   "missing": 0
+  },
+  "candidates": []
+ }
+}

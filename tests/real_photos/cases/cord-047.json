@@ -1,0 +1,52 @@
+{
+ "id": "cord-047",
+ "dataset": "CORD-v2 (naver-clova-ix/cord-v2), split test",
+ "row": 47,
+ "image_id": 47,
+ "photo": "clear phone photo or scan",
+ "truth": {
+  "discount": "0.00",
+  "total": "63,000.00",
+  "paid": "63,000.00",
+  "item_amounts": [
+   "45,000.00",
+   "18,000.00"
+  ]
+ },
+ "reading": {
+  "items": [
+   {
+    "name": "COPIA 1 /GB",
+    "qty": "1",
+    "price": "45,000.00",
+    "amount": "45,000.00"
+   },
+   {
+    "name": "PLASTIC BAG RED CENTRAL SI",
+    "qty": "1",
+    "price": "0.00",
+    "amount": "0.00"
+   },
+   {
+    "name": "COPIA 1 /GB",
+    "qty": "1",
+    "price": "18,000.00",
+    "amount": "18,000.00"
+   }
+  ],
+  "total": "63,000.00",
+  "paid": "63,000.00",
+  "decimals": 2
+ },
+ "expect": {
+  "ok": true,
+  "complete": true,
+  "counts": {
+   "ok": 4,
+   "note": 1,
+   "mismatch": 0,
+   "missing": 0
+  },
+  "candidates": []
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "id": "cord-001",
+ "dataset": "CORD-v2 (naver-clova-ix/cord-v2), split test",
+ "row": 1,
+ "image_id": 1,
+ "photo": "clear phone photo or scan",
+ "truth": {
+  "total": "91000",
+  "paid": "91000",
+  "item_amounts": [
+   "17500",
+   "46000",
+   "27500"
+  ]
+ },
+ "reading": {
+  "items": [
+   {
+    "name": "J.STB PROMO",
+    "amount": "17500"
+   },
+   {
+    "name": "Y.B.BAT",
+    "amount": "46000"
+   },
+   {
+    "name": "Y.BASO PROM",
+    "amount": "27500"
+   }
+  ],
+  "total": "91000",
+  "paid": "91000",
+  "decimals": 0
+ },
+ "expect": {
+  "ok": true,
+  "complete": true,
+  "counts": {
+   "ok": 4,
+   "note": 1,
+   "mismatch": 0,
+   "missing": 0
+  },
+  "candidates": []
+ }
+}

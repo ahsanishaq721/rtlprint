@@ -1,0 +1,47 @@
+{
+ "id": "cord-044-blurred",
+ "dataset": "CORD-v2 (naver-clova-ix/cord-v2), split test",
+ "row": 44,
+ "image_id": 44,
+ "photo": "made worse on purpose (see degrade.py)",
+ "degrade": {
+  "blur": 1.8,
+  "scale": 0.55,
+  "fade": 0.6,
+  "tilt": 1.5,
+  "noise": 10,
+  "jpeg_quality": 22
+ },
+ "truth": {
+  "total": "30.000",
+  "paid": "50.000",
+  "change": "20.000",
+  "item_amounts": [
+   "30.000"
+  ]
+ },
+ "reading": {
+  "decimals": 0,
+  "items": [
+   {
+    "name": "Combo 1",
+    "qty": "1",
+    "amount": "30,000"
+   }
+  ],
+  "total": "30,000",
+  "paid": "50,000",
+  "change": "20,000"
+ },
+ "expect": {
+  "ok": true,
+  "complete": true,
+  "counts": {
+   "ok": 3,
+   "note": 0,
+   "mismatch": 0,
+   "missing": 0
+  },
+  "candidates": []
+ }
+}

@@ -89,8 +89,9 @@ READING_SCHEMA = {
     "description": (
         "What was read from a receipt: {\"items\": [{\"qty\": 2, \"price\": \"6.50\", \"amount\": \"13.00\"}], "
         "\"total\": \"13.00\", \"vat\": \"1.70\", \"subtotal\": \"11.30\", \"vat_rate\": \"15\", "
-        "\"prices_include_vat\": true, \"paid\": \"20.00\", \"change\": \"7.00\"}. Numbers as text or numbers; "
-        "null = printed but unreadable; a key left out = not printed."
+        "\"prices_include_vat\": true, \"paid\": \"20.00\", \"change\": \"7.00\"}. Numbers as text or numbers, "
+        "a dot is a decimal point, never a thousands mark (43.636 meaning 43636: write 43636); null = printed but unreadable; a key left out = not printed. "
+        "Whole-number currencies (rupiah, yen): add \"decimals\": 0. Extra lines: service, discount, rounding."
     ),
     "properties": {
         "items": {"type": "array", "minItems": 1, "items": {"type": "object",
@@ -102,6 +103,11 @@ READING_SCHEMA = {
         "prices_include_vat": {"type": "boolean", "description": "true (default): line prices include VAT"},
         "paid": {"description": "text or number; null = unreadable; leave the key out = not printed"},
         "change": {"description": "text or number; null = unreadable; leave the key out = not printed"},
+        "decimals": {"type": "integer", "description": "2 (default), or 0 when the receipt has whole amounts only"},
+        "service": {"description": "service charge amount; null = unreadable; key left out = not printed"},
+        "discount": {"description": "amount taken off, as a positive number; null = unreadable; key left out = none"},
+        "rounding": {"description": "rounding adjustment, with its sign; null = unreadable; key left out = none"},
+        "vat_on_service": {"type": "boolean", "description": "is VAT charged on the service line too? default true"},
     },
     "required": ["items"],
 }

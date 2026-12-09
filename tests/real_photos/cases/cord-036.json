@@ -1,0 +1,45 @@
+{
+ "id": "cord-036",
+ "dataset": "CORD-v2 (naver-clova-ix/cord-v2), split test",
+ "row": 36,
+ "image_id": 36,
+ "photo": "clear phone photo or scan",
+ "truth": {
+  "subtotal": "40,000",
+  "total": "40,000",
+  "paid": "100,000",
+  "change": "60,000",
+  "item_amounts": [
+   "40,000"
+  ]
+ },
+ "reading": {
+  "items": [
+   {
+    "name": "XXL Crispy Chicken",
+    "qty": "1",
+    "amount": "40,000"
+   },
+   {
+    "name": "- Sedang",
+    "qty": "1",
+    "amount": "0"
+   }
+  ],
+  "total": "40,000",
+  "paid": "100,000",
+  "change": "60,000",
+  "decimals": 0
+ },
+ "expect": {
+  "ok": true,
+  "complete": true,
+  "counts": {
+   "ok": 4,
+   "note": 0,
+   "mismatch": 0,
+   "missing": 0
+  },
+  "candidates": []
+ }
+}
