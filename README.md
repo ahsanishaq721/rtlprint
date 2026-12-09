@@ -25,7 +25,7 @@ All three were drawn by RtlPrint ([`docs/make_images.py`](docs/make_images.py)).
 ## Who it's for
 
 - You build POS, restaurant or shop software for Saudi Arabia, the Gulf, or any Arabic-speaking customers.
-- You need a Saudi (ZATCA) e-invoice QR code on the receipt.
+- You need a Saudi (ZATCA) e-invoice QR code on the receipt, built the way ZATCA's own tools build it.
 - Your customers read Urdu or Persian. Same engine, same font.
 - You print from Python, from another language through a JSON file, from n8n, or you want your AI assistant to make the receipt for you.
 
@@ -139,26 +139,28 @@ It needs a QR reader: `pip install "rtlprint[check] @ git+https://github.com/ahs
 r.zatca_qr(
     seller="مقهى النخلة",
     vat_number="300123456700003",
-    timestamp="2026-12-05T10:30:00Z",   # the invoice time, in UTC
+    timestamp="2026-12-05T13:30:00",    # date and time as on the invoice, no zone
     total="48.50",                      # with VAT
     vat="6.33",
 )
 ```
 
-This builds the Base64 TLV text that ZATCA describes for the QR code (tags 1 to 5), with the lengths counted in UTF-8 bytes so Arabic names come out right. It stops you, with a message, when the VAT number isn't 15 digits, the time has no time zone, an amount has more than 2 decimals or a thousands comma, or the text is too long. It never rounds an amount for you: the QR holds exactly the amount you passed in.
+This builds the Base64 TLV text that ZATCA describes for the QR code (tags 1 to 5), with the lengths counted in UTF-8 bytes so Arabic names come out right. It stops you, with a message, when the VAT number isn't 15 digits, the time isn't ISO 8601, an amount has more than 2 decimals or a thousands comma, or the text is too long. It never rounds an amount for you: the QR holds exactly the amount you passed in.
 
-For phase 2 pass `invoice_hash=`, `signature=` and `public_key=` (and `ca_signature=` on simplified invoices) from your own signing step.
+For phase 2 pass `invoice_hash=`, `signature=` and `public_key=` (and `ca_signature=` on simplified invoices) from your own signing step: the hash and the XML `SignatureValue` as their Base64 text, the public key and the certificate's signature as DER bytes.
 
 To read a QR text back, for example one you scanned off a receipt:
 
 ```python
 from rtlprint import zatca
 
-text = zatca.encode("Palm Cafe", "300123456700003", "2026-12-05T10:30:00Z", "48.50", "6.33")
+text = zatca.encode("Palm Cafe", "300123456700003", "2026-12-05T13:30:00", "48.50", "6.33")
 zatca.decode(text)   # {'seller': 'Palm Cafe', 'vat_number': '300123456700003', ...}
 ```
 
-**This is a helper, not a certified ZATCA solution.** It doesn't sign invoices or talk to ZATCA. Check your QR codes with ZATCA's own tools before you go live.
+**Checked against ZATCA:** a test simplified invoice with a QR built by `zatca.encode` passed ZATCA's Integration Sandbox (the test server for developers), and `zatca.encode` rebuilds the QR of ZATCA's newest SDK (3.4.9) byte for byte. Both QRs are in the tests; the details are in [DESIGN.md](DESIGN.md#checked-with-zatca-9-dec-2026).
+
+**This is a helper, not a certified ZATCA solution.** It doesn't sign invoices or talk to ZATCA, and ZATCA's live system checks more than its sandbox. Check your own invoices with ZATCA's tools before you go live.
 
 </details>
 
@@ -258,6 +260,35 @@ What your assistant can do:
 | `decode_zatca_qr` | reads a Saudi e-invoice QR text back into its fields |
 
 Two optional settings (environment variables): `RTLPRINT_OUTPUT_DIR` is where files are saved (default `~/rtlprint-receipts`; it never overwrites a file). `RTLPRINT_LOGO_DIR` is a folder of logos your assistant may use by name. Without it the server opens no files at all, and a logo has to come as `data:` text. In the JSON block, add for example `"env": {"RTLPRINT_LOGO_DIR": "C:/shop/logos"}`.
+
+### Try it: a receipt from words
+
+A shop owner writes this to an AI assistant that has the RtlPrint server:
+
+> I have a small dates shop in Madinah. Please make me a receipt for my 80 mm printer, in Arabic and English, with the Saudi e-invoice QR code.
+>
+> - Shop: تمر المدينة (Tamr Al Madina)
+> - VAT number: 399999999900003
+> - Today, 9 Dec 2026, 2:20 pm
+> - The customer bought:
+>   - 1.5 kg Ajwa dates (عجوة) at 95.00 per kg
+>   - 2 kg Sukkari dates (سكري) at 40.00 per kg
+>   - 1 Arabic coffee (قهوة عربية) at 35.00
+> - The prices already include 15% VAT.
+> - Please thank the customer at the bottom.
+
+![On the left, the shop owner's request in English with Arabic names. On the right, the Arabic and English receipt made from it, with an item table, VAT lines and a Saudi e-invoice QR code.](docs/images/demo-from-words.png)
+
+[`examples/from-words`](examples/from-words) has the request ([`brief.md`](examples/from-words/brief.md)), the template that came out ([`receipt.json`](examples/from-words/receipt.json)) and the picture ([`receipt.png`](examples/from-words/receipt.png)). To watch the assistant's side of it, run the demo. It needs no AI model, no account and no internet:
+
+```bash
+pip install "rtlprint[mcp] @ git+https://github.com/ahsanishaq721/rtlprint"
+python examples/from-words/demo.py
+```
+
+[`demo.py`](examples/from-words/demo.py) starts the real `rtlprint-mcp` server over stdio, the way Claude, Codex and Cursor do. It sends three first drafts with mistakes that are easy to make (a wrong option, a VAT number one digit short, a time in the wrong format, the wrong riyal sign) and prints the server's real answers. Then it sends the final template, checks that the QR code will scan, and saves `tamr-al-madina.png` and `tamr-al-madina.bin`.
+
+The drafts are written by hand for the demo. The final template was written by Claude Code from the request, following the [agent skill](#agent-skill). The shop, the VAT number and the prices are made up. This shows the picture and the printer bytes, not a printed receipt: it hasn't been tested on a real printer yet.
 
 ## Agent skill
 

@@ -1,0 +1,24 @@
+{
+  "paper": "80mm",
+  "direction": "rtl",
+  "lines": [
+    {"title": "تمر المدينة"},
+    {"text": "Tamr Al Madina", "align": "center", "bold": true},
+    {"text": "فاتورة ضريبية مبسطة / Simplified Tax Invoice", "align": "center", "scale": 0.85},
+    {"text": "الرقم الضريبي / VAT No: 399999999900003", "align": "center", "scale": 0.85},
+    {"text": "التاريخ / Date: 2026-12-09 14:20", "align": "center", "scale": 0.85},
+    {"divider": "dashed"},
+    {"row": ["الصنف / Item", "الكمية / Qty", "المبلغ"], "bold": true, "widths": [3.4, 1.3, 1.3]},
+    {"row": ["عجوة / Ajwa dates", "1.5 كجم", "142.50"], "widths": [3.4, 1.3, 1.3]},
+    {"row": ["سكري / Sukkari dates", "2 كجم", "80.00"], "widths": [3.4, 1.3, 1.3]},
+    {"row": ["قهوة عربية / Arabic coffee", "1", "35.00"], "widths": [3.4, 1.3, 1.3]},
+    {"divider": "dashed"},
+    {"row": ["قبل الضريبة / Subtotal", "223.91 \u20c1"]},
+    {"row": ["ضريبة القيمة المضافة 15% / VAT", "33.59 \u20c1"]},
+    {"divider": "double"},
+    {"total": ["الإجمالي / Total", "257.50 \u20c1"]},
+    {"zatca_qr": {"seller": "تمر المدينة", "vat_number": "399999999900003", "timestamp": "2026-12-09T14:20:00", "total": "257.50", "vat": "33.59"}},
+    {"text": "شكراً لزيارتكم", "align": "center"},
+    {"text": "Thank you for your visit", "align": "center"}
+  ]
+}

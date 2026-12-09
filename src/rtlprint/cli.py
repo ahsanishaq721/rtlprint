@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     z = sub.add_parser("zatca-qr", help="print the Base64 text of a ZATCA e-invoice QR code (a helper, not a certification)")
     z.add_argument("--seller", required=True)
     z.add_argument("--vat-number", required=True)
-    z.add_argument("--time", required=True, help="ISO 8601 like 2026-12-05T10:30:00Z, as in your invoice")
+    z.add_argument("--time", required=True, help="the invoice's date and time with no zone, like 2026-12-05T13:30:00")
     z.add_argument("--total", required=True, help="invoice total with VAT, like 48.50")
     z.add_argument("--vat", required=True, help="VAT amount, like 6.33")
     z.add_argument("--no-vat-check", action="store_true", help="do not require the VAT number to have 15 digits")

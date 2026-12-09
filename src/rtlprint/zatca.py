@@ -77,12 +77,12 @@ def _timestamp(value: object) -> str:
             raise ZatcaError(
                 "timestamp is a datetime without a time zone, so the QR could be hours off. "
                 "Pass an aware datetime (for example datetime(..., tzinfo=timezone.utc)), or the "
-                "text exactly as it is in your invoice, like '2026-12-05T10:30:00Z'."
+                "invoice's date and time as text with no zone, as on the invoice, like '2026-12-05T13:30:00'."
             )
         return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     text = _text("timestamp", value)
     if not _TIMESTAMP.match(text):
-        raise ZatcaError(f"timestamp {text!r} is not ISO 8601 like '2022-02-21T12:13:57Z'")
+        raise ZatcaError(f"timestamp {text!r} is not ISO 8601: write the invoice's date and time like '2026-12-05T13:30:00'")
     return text
 
 
@@ -147,11 +147,16 @@ def encode(
     seller, vat_number, timestamp, total (with VAT) and vat are tags 1 to 5 (the "phase 1" QR).
     invoice_hash, signature, public_key and ca_signature are tags 6 to 9 (phase 2). Give tags 6,
     7 and 8 together, tag 9 only for simplified invoices and their notes. Bytes go in as they
-    are, text goes in as UTF-8: the standard says tag 6 is a 32-byte SHA-256 value, while sample
-    QR codes in the ZATCA community show it as Base64 text. RtlPrint does not decide that for
-    you: pass what your signing step and ZATCA's validator accept.
+    are, text goes in as UTF-8. ZATCA's SDK 3.4.9 writes, and ZATCA's Integration Sandbox accepted
+    (9 Dec 2026), for a simplified invoice: tag 6 the invoice hash as Base64 text, tag 7 the XML
+    SignatureValue as Base64 text, tag 8 the certificate's public key as DER bytes, tag 9 the
+    certificate's signature as DER bytes. Both refused tag 7 as raw bytes and the layout of the older
+    SDK 3.0.8.
 
-    timestamp: an aware datetime (written in UTC), or text exactly as it is in your invoice.
+    timestamp: the invoice's issue date and time as on the invoice, as text with no zone
+    ("2026-12-09T14:20:00"): what SDK 3.4.9 writes. The same time in UTC (an aware datetime, or text
+    ending in Z, "2026-12-09T11:20:00Z" for 14:20 in Saudi Arabia) is accepted too. The local time
+    with a Z ("2026-12-09T14:20:00Z") made the sandbox warn that the time does not match.
     total and vat: numbers or text with at most `decimals` places (2 by default); more places
     raise an error instead of being rounded behind your back. Arabic-Indic digits are accepted.
     strict: also check the VAT number has 15 digits.

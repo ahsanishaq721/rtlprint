@@ -210,6 +210,8 @@ def test_stdout_carries_only_protocol_messages(tmp_path):
     finally:
         proc.kill()
         proc.wait(timeout=10)
+    # A refused template is a normal answer, not news: clients show stderr to the user as noise.
+    assert b"failed" not in proc.stderr.read()
     replies = {json.loads(x)["id"]: json.loads(x) for x in out_lines if "id" in json.loads(x)}
     assert replies[2]["result"].get("isError") in (None, False)
     assert replies[3]["result"]["isError"] is True

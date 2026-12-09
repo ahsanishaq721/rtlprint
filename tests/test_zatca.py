@@ -12,6 +12,65 @@ def tlv(tag: int, value: bytes) -> bytes:
     return bytes([tag, len(value)]) + value
 
 
+# A QR built with zatca.encode for a made-up simplified invoice (VAT 399999999900003, issued
+# 14:20 Riyadh time), signed with a test certificate from ZATCA's Integration Sandbox. On 9 Dec 2026
+# the sandbox's compliance check answered REPORTED / PASS for it. Tags 6 to 9: the invoice hash as
+# Base64 text, the XML SignatureValue as Base64 text, the certificate's public key (DER) and the
+# certificate's signature (DER). The sandbox refused tag 7 as raw bytes, and refused the layout of
+# ZATCA's older SDK 3.0.8 (public key in tag 7).
+SANDBOX_QR = (
+    "ARXYqtmF2LEg2KfZhNmF2K/ZitmG2KkCDzM5OTk5OTk5OTkwMDAwMwMUMjAyNi0xMi0wOVQxMToyMDowMFoEBjI1Ni40NQUFMzMu"
+    "NDUGLDdnWW8xRHk3QWlnRkxRd3VROGlGTGVxR0dpYVVtWFoybncydjZYd2M0dmM9B2BNRVVDSVFEaFg1ekFUOVFmMVRzSE5wREVT"
+    "aVRIK0QwbmtZbDVyU3g5NyttNHFZRldnQUlnYmhaaVFVbFdxNGhMNTZza281NlRpSE95WkMvd1hXdXBMcEt4ZTRDS3J4TT0IWDBW"
+    "MBAGByqGSM49AgEGBSuBBAAKA0IABLBl4QB4WB8S4Y/BcZY4U4u9504V7G+Y+q839VcKTu8UFUozgQxVmMvAVwR9kfqrkyRVe8JN"
+    "t9+zC7GukEQOj78JRjBEAiA9ZcohjC8Hka7QAUQAtWzQfCIhdcLSTqjMoKwcMCtqWgIgdaiFWKzTSzvrW8Kb0gnZ2OYT5YMY93k4"
+    "C9vfvhAMITs="
+)
+
+
+def test_rebuilds_a_qr_that_zatcas_sandbox_passed_byte_for_byte():
+    fields = decode(SANDBOX_QR)
+    assert fields["vat_number"] == "399999999900003"
+    assert fields["timestamp"] == "2026-12-09T11:20:00Z"  # 14:20 in Riyadh (UTC+3), in UTC
+    assert (fields["total"], fields["vat"]) == ("256.45", "33.45")
+    signature = base64.b64decode(fields["signature"], validate=True)  # tag 7 is Base64 text...
+    assert signature[0] == 0x30  # ...of a DER ECDSA signature
+    assert fields["public_key"][:2] == b"0V"  # tag 8: a DER SubjectPublicKeyInfo, 88 bytes for secp256k1
+    assert len(fields["public_key"]) == 88
+    assert fields["ca_signature"][0] == 0x30  # tag 9: the certificate's DER signature
+    again = encode(fields["seller"], fields["vat_number"],
+                   datetime(2026, 12, 9, 14, 20, tzinfo=timezone(timedelta(hours=3))),
+                   fields["total"], fields["vat"],
+                   invoice_hash=fields["invoice_hash"], signature=fields["signature"],
+                   public_key=fields["public_key"], ca_signature=fields["ca_signature"])
+    assert again == SANDBOX_QR
+
+
+# The QR that ZATCA's newest SDK (3.4.9, `-sign`) wrote for the same made-up invoice, with the SDK's
+# bundled test certificate, on 9 Dec 2026. The same SDK's QR check passed it. It shows the layout
+# ZATCA's own code uses: the same as SANDBOX_QR, and the time as the invoice's date and time with
+# no zone.
+SDK_349_QR = (
+    "ARXYqtmF2LEg2KfZhNmF2K/ZitmG2KkCDzM5OTk5OTk5OTkwMDAwMwMTMjAyNi0xMi0wOVQxNDoyMDowMAQGMjU2LjQ1BQUzMy40"
+    "NQYsN2dZbzFEeTdBaWdGTFF3dVE4aUZMZXFHR2lhVW1YWjJudzJ2Nlh3YzR2Yz0HYE1FVUNJQk1Sdncva2JqR1liWUpXOW16M1RR"
+    "azJ1Y09RYWUzNjFhTlZhbUpVeGtBZ0FpRUE0YU5pYVFtWjlCcDBuVXM5Rys1MzNHTFVZamdiUXJwc1hsSkYwTDlaa0dzPQhYMFYw"
+    "EAYHKoZIzj0CAQYFK4EEAAoDQgAE/74h9p2lVXacgWURX6vL3SuW//Xn/wv2iFbOw73wX10aZuiabfE0qpMCIht2JAX1DQ9RQ2vj"
+    "65mFKpg7L50f1QlIMEYCIQCOFnJTjtvT1BtdL0GTcf6m46Pxrd1lHj9AnbNUKoFf/gIhAOf/4OkGlW2ujtGtiqKfDBMtxFag8f41"
+    "Wt0DvdRdAHqu"
+)
+
+
+def test_rebuilds_the_qr_of_zatcas_newest_sdk_byte_for_byte():
+    fields = decode(SDK_349_QR)
+    assert fields["timestamp"] == "2026-12-09T14:20:00"  # the invoice's IssueDate T IssueTime, no zone
+    base64.b64decode(fields["signature"], validate=True)  # tag 7: Base64 text, as in SANDBOX_QR
+    assert len(fields["public_key"]) == 88  # tag 8: DER public key, as in SANDBOX_QR
+    again = encode(fields["seller"], fields["vat_number"], "2026-12-09T14:20:00", fields["total"], fields["vat"],
+                   invoice_hash=fields["invoice_hash"], signature=fields["signature"],
+                   public_key=fields["public_key"], ca_signature=fields["ca_signature"])
+    assert again == SDK_349_QR
+
+
 def test_matches_the_zatca_community_sample():
     # "Bobs Basement Records" sample from the ZATCA community page: tags 1 to 5, lengths 0x15 0x0F 0x14 0x0A 0x09.
     # The expected bytes are written out by hand here, not produced by the library.

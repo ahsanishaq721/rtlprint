@@ -19,5 +19,15 @@ The first release (0.1.0) is in progress. So far it has:
 - Clear errors for bad input: every template problem at once, with "did you mean" hints; `allow_files` for templates from someone else; `LookalikeWarning` for U+20C0
 - MCP server `rtlprint-mcp` for AI assistants, with a picture of the receipt in every answer
 - Agent skill in `skills/rtlprint`
+- Demo `examples/from-words`: a shop owner's request, the receipt made from it, and `demo.py`, which runs the real MCP server offline and shows an assistant fixing its drafts from the server's errors
+
+### Changed
+
+- The MCP server no longer logs every refused template on stderr (log level `WARNING`)
+- The guide, skill, README and `zatca.encode` docs now give the ZATCA QR time as the invoice's date and time with no zone (`2026-12-09T14:20:00`), as ZATCA's SDK 3.4.9 writes it; UTC with `Z` is accepted too; never the local time with `Z`. `encode` docs say how tags 6 to 9 are laid out
+
+### Checked
+
+- ZATCA's Integration Sandbox passed (REPORTED / PASS) a test simplified invoice whose QR was built by `zatca.encode`, and `encode` rebuilds the QR of ZATCA's newest SDK (3.4.9) byte for byte; both QRs are now tests. A test, not a certification. ZATCA's older SDK 3.0.8 lays the QR out differently; the sandbox and 3.4.9 both refused its QR
 
 [Unreleased]: https://github.com/ahsanishaq721/rtlprint/commits/main

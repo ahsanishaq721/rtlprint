@@ -55,9 +55,12 @@ between 10 dots and half the paper width).
   `"التاريخ / Date: 2026-12-08 09:15"` keeps date then time.
 - **Item tables:** use the same `widths` on the header row and every item row so columns line up.
 - **Saudi simplified tax invoice (B2C):** ZATCA requires the visible fields in Arabic (English may be
-  added) and a QR code: use `zatca_qr`. `vat_number` is 15 digits; `timestamp` is the invoice's own
-  date and time, ISO 8601 with a time zone; ZATCA's guideline sample writes it in UTC as
-  `"2026-12-05T10:30:00Z"` (Riyadh 13:30 is 10:30Z); `total` includes VAT; amounts have at most 2 decimals.
+  added) and a QR code: use `zatca_qr`. `vat_number` is 15 digits; `timestamp` is the invoice's
+  issue date and time as on the invoice, with no zone: `"2026-12-09T14:20:00"` for 14:20. That is
+  what ZATCA's own SDK (3.4.9) writes, and ZATCA's test sandbox accepts it. The same time in UTC
+  (`"2026-12-09T11:20:00Z"`) is accepted too. Never the local time with a `Z`
+  (`"2026-12-09T14:20:00Z"`): the sandbox warns that the time does not match.
+  `total` includes VAT; amounts have at most 2 decimals.
   RtlPrint builds the QR text the way ZATCA's specification describes. It is a helper, not a
   certification, and it signs nothing.
 - **Logos:** flat artwork (one or two colours) prints best. Photos are shaded with dots.

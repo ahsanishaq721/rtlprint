@@ -93,6 +93,7 @@ mcp = MCPServer(
     instructions=INSTRUCTIONS,
     version=__version__,
     website_url="https://github.com/ahsanishaq721/rtlprint",
+    log_level="WARNING",  # the default INFO repeats every refused template on stderr, which clients show as noise
 )
 
 

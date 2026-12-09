@@ -43,6 +43,52 @@ Checked by `tests/test_inputs.py`: the mistakes above, junk values (None, true, 
 - **`guide.md` is the one owner of the template format for AI assistants** (the `receipt_guide` tool and the `rtlprint://guide` resource both serve it; a test renders every example in it).
 - Not done: printing to a network printer from the server (a side effect we cannot test without a printer), the MCP Registry entry (needs PyPI first: the registry starts PyPI packages with `uvx <package>`, and how to point that at `rtlprint-mcp` with the `[mcp]` extra was not checked).
 
+## Demo (`examples/from-words`)
+
+- **What it shows:** the "receipt from words" path end to end: `brief.md` (a shop owner's request), `receipt.json` (the template Claude Code wrote from it, following the skill), `receipt.png`, and `demo.py`, which starts the real `rtlprint-mcp` over stdio and plays an assistant's session: three staged first drafts, the server's real answers, the final template, the scan-check, the save. No model is called, so it costs nothing and gives the same result every time.
+- **Honest about what is staged:** the three drafts are written by hand and say so in the file, the README and the output; the final template is the one Claude Code wrote. The README never says a model ran inside the demo.
+- **Checked, not trusted (`tests/test_demo.py`):** prices, quantities, subtotal, VAT and total are recomputed from `brief.md` with `Decimal` (prices include 15% VAT, subtotal = total / 1.15 rounded, VAT = total - subtotal) and compared with the template and the QR fields; the QR time is the shop's 14:20 as on the invoice, no zone (`2026-12-09T14:20:00`, see ZATCA below); each staged draft must get the exact answer the README describes and be one fix away from the final; the whole script runs as a subprocess; the README quotes the brief word for word. `receipt.png` carries a fingerprint of the template (PNG text `template-sha256`, written by `docs/make_images.py`) because a one-word edit moves only 0.18% of the pixels, under the 0.2% a pixel comparison allows. 10 bugs put in on purpose, all caught.
+- **Found while building it:** the file-writing tool turned `⃁` into the real sign in two new files again (a test now keeps these files on escapes); the MCP server logged every refused template on stderr, which clients show as noise (now `log_level="WARNING"`, with a test on the raw stderr). Looking at the picture showed `1.5 kg` printing as `kg 1.5` in an Arabic line and `Arabic coffee` wrapping to a second line: the template now uses `كجم` and a wider first column.
+- Not verified: the demo inside a real assistant that writes its own drafts (no model call was made: credit); a printed receipt. ZATCA's sandbox passed a QR built the same way for a test invoice (below), not this receipt's QR: its VAT-inclusive numbers cannot form a valid invoice under the line rules.
+
+## Checked with ZATCA (9 Dec 2026)
+
+Three checks, strongest first: ZATCA's Integration Sandbox (ZATCA's own server), ZATCA's newest SDK 3.4.9, and the older SDK 3.0.8. The sandbox and 3.4.9 agree on everything that matters; 3.0.8 is out of date and wrong on the QR. Rule kept: what the sandbox and the newest SDK both accept.
+
+| QR case (same test invoice, 14:20 Riyadh) | Sandbox | SDK 3.4.9 | SDK 3.0.8 |
+|---|---|---|---|
+| Tags 6-9 as below, time `14:20:00` (no zone) | PASS | PASS (and writes this itself) | refused |
+| Same, time `11:20:00Z` (UTC) | PASS | PASS | refused |
+| Same, time `14:20:00Z` (local with Z) | warning KSA-25 | PASS | PASS |
+| Tag 7 as raw bytes | refused | refused | not tried |
+| 3.0.8's own layout (public key in tag 7) | refused | refused | PASS |
+| Wrong VAT in the QR | PASS (not caught) | PASS (not caught) | refused |
+| Wrong total in the QR | not tried | refused | refused |
+
+### ZATCA's Integration Sandbox
+
+- **Tool:** the developer portal's Integration Sandbox (release 2.1.1), server `gw-fatoora.zatca.gov.sa/e-invoicing/developer-portal`, test OTP `123345` and header `Accept-Version: V2`, all from ZATCA's public Swagger page. No account: the sandbox issues test certificates that ZATCA says cannot be used in the real system. All data made up (VAT 399999999900003).
+- **Done:** a test CSR made offline by the SDK, sent to `POST /compliance` (certificate ISSUED); the test invoice signed with that certificate; RtlPrint QRs put in and each sent to `POST /compliance/invoices`.
+- **Passed (REPORTED / PASS):** a QR built with `zatca.encode`: tag 6 the invoice hash as Base64 text, tag 7 the XML `SignatureValue` as Base64 text, tag 8 the certificate's public key (DER, 88 bytes), tag 9 the certificate's signature (DER). Time `2026-12-09T11:20:00Z` (the 14:20 Riyadh invoice in UTC), and also `2026-12-09T14:20:00` (local, no zone). That QR is now `tests/test_zatca.py`.
+- **Refused or warned:** the local time with a `Z` (`14:20:00Z`): REPORTED with warning KSA-25, "Time on QR Code does not match with Invoice Issue Time ... kindly use the latest version of SDK". Tag 7 as raw signature bytes: NOT_REPORTED. The QR from SDK 3.0.8 itself: NOT_REPORTED, because 3.0.8 puts the public key in tag 7 (and other values in 8 and 9), so public key, signature and certificate signature all "do not match".
+- **Fixed after it:** the guide, skill, README, `encode` docs and the demo had been changed the same morning to "the local time as written with `Z`" because SDK 3.0.8 asked for that; the sandbox warns on exactly that. They now say: the date and time as on the invoice with no zone (what SDK 3.4.9 writes), UTC with `Z` accepted too, never local with `Z`. The bakery picture keeps its committed `06:15:00Z` (UTC, accepted).
+- **Not caught by the sandbox:** a wrong VAT amount in the QR (33.44 instead of 33.45) still came back PASS, and SDK 3.4.9 passes it too. Neither compares the QR's VAT with the invoice; check it yourself (RtlPrint's `check_receipt` and the demo tests do).
+
+### ZATCA's SDK 3.4.9 (newest)
+
+- **Tool:** `zatca-einvoicing-sdk-Java-238-R3.4.9.zip` from the developer portal's version history (sha256 `587492220afd6666...`), run with JDK 11 straight from the jar (its `install.bat` empties the user PATH with `SETX PATH ""`, so it was not run). Its KSA rule file has the old name (`20210819_...`) but different contents from 3.0.8's.
+- **Done:** signed the same test invoice; its QR decodes with `rtlprint.zatca.decode` and `encode` rebuilds it **byte for byte**, and equals what RtlPrint built for the sandbox (same layout). Now `tests/test_zatca.py`. It writes the time as IssueDate `T` IssueTime with no zone. The files the sandbox judged, validated by 3.4.9: the same verdicts, except it does not warn on local time with `Z` (the sandbox is stricter there).
+- **Packaging fault, not RtlPrint:** 3.4.9's bundled test private key does not belong to its bundled test certificate (checked with `cryptography`), so anything it signs with them, its own sample invoice included, fails its SIGNATURE stage ("wrong signature Value"). With the sandbox's test certificate and our key, every stage passed.
+
+### ZATCA's SDK 3.0.8 (older)
+
+- **Tool:** ZATCA's E-Invoice Java SDK 3.0.8 (`zatca-envoice-sdk-203.zip` from ZATCA's DownloadSDK page, rule files dated 2021-08-19), run with JDK 11. It has no QR-only command (its old manual's `validateqr` is gone); it validates invoice XML, and for a simplified invoice that includes the QR against the invoice.
+- **Done:** a made-up simplified invoice (the demo's shop) signed with the SDK's test certificate; the SDK's own QR decodes with `rtlprint.zatca.decode` and `encode` rebuilds it byte for byte. That QR, put back into the invoice by RtlPrint, passes `-validate` (XSD, EN, KSA, QR, signature, PIH). Broken on purpose: VAT, total and seller name each fail with "does not match" (this SDK does compare the money fields).
+- **Wrong in this SDK (shown by the sandbox above):** it writes the QR time as IssueDate + `T` + IssueTime + `Z` and refuses the correct UTC time ("timeStamp does not match"); its tags 7 to 9 are not laid out as the sandbox expects. Do not build QR codes from what 3.0.8 accepts.
+- **Also seen:** a signed simplified invoice with only tags 1 to 5 makes the SDK stop with "failed to validate invoice - null" (no clear message): a phase 2 simplified invoice needs tags 6 to 9 from the signing step. This SDK's line rules compare doubles exactly (BR-KSA-50: line VAT = net x 15%; BR-KSA-51), so the demo receipt's numbers (prices that include VAT, 257.50) cannot form a valid invoice under this rule set; the SDK test used nearby amounts that pass (256.45). Whether 3.4.9 rounds here: not checked.
+
+Not verified anywhere above: ZATCA's simulation and production systems, which need a real VAT-registered taxpayer's Fatoora account (ZATCA says production runs more checks than the sandbox); a real production certificate; standard (B2B) invoices and clearance; the demo receipt's own numbers as a full invoice.
+
 ## Agent skill (`skills/rtlprint`)
 
 - Follows the Agent Skills specification (agentskills.io): `SKILL.md` with `name` (matches the folder) and a `description` that says what and when, body under 500 lines, references one level deep, loaded only when needed (`references/android-rtl.md` only for Android apps).

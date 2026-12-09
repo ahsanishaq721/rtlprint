@@ -236,6 +236,95 @@ def how_it_works() -> Image.Image:
     return img
 
 
+# ---- receipt from words (the demo in examples/from-words) ---------------------------------------
+
+def put_text(img: Image.Image, text: str, x: int, y: int, size: int, fill, bold: bool = False) -> None:
+    """Draw text that may mix English and Arabic, joined and in the right order, with soft edges."""
+    from rtlprint.text import Style, bundled, draw_line, shape_line
+
+    style = Style(bundled("NotoNaskhArabic-Bold" if bold else "NotoNaskhArabic-Regular"),
+                  bundled("NotoSans-Bold" if bold else "NotoSans-Regular"), size)
+    line = shape_line(text, style, base_rtl=False)
+    ink = Image.new("L", img.size, 0)
+    draw_line(ink, line, x, y + size)
+    img.paste(Image.new("RGB", img.size, fill), (0, 0), ink)
+
+
+def from_words() -> Image.Image:
+    """The shop owner's words on the left, the receipt the assistant made from them on the right."""
+    from rtlprint.text import Style, bundled, wrap
+
+    brief = (ROOT / "examples" / "from-words" / "brief.md").read_text(encoding="utf-8").strip().splitlines()
+    receipt = framed(from_dict(json.loads((ROOT / "examples" / "from-words" / "receipt.json").read_text(
+        encoding="utf-8")), ROOT / "examples" / "from-words").image())
+    receipt = receipt.resize((round(receipt.width * 0.72), round(receipt.height * 0.72)), Image.LANCZOS)
+
+    size, lead = 25, 38
+    style = Style(bundled("NotoNaskhArabic-Regular"), bundled("NotoSans-Regular"), size)
+    card_w, pad = 640, 34
+    rows: list[tuple[int, str]] = []  # (indent in pixels, text)
+    for raw in brief:
+        if not raw.strip():
+            rows.append((0, ""))
+            continue
+        depth = (len(raw) - len(raw.lstrip(" "))) // 2
+        text = raw.strip()
+        bullet = text.startswith("- ")
+        text = text[2:] if bullet else text
+        indent = depth * 34 + (26 if bullet else 0)
+        for i, part in enumerate(wrap(text, style, False, card_w - 2 * pad - indent)):
+            rows.append((indent, ("• " + part) if (bullet and i == 0) else part))
+    text_h = len(rows) * lead
+    body_top = 150
+    card_h = body_top + text_h + pad
+    h = max(card_h, receipt.height) + 2 * 40
+    w = 40 + card_w + 250 + receipt.width + 40
+    img = Image.new("RGB", (w, h), WHITE)
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=18, outline=LINE, width=2)
+
+    top = (h - card_h) // 2
+    d.rounded_rectangle((40, top, 40 + card_w, top + card_h), radius=14, fill=(246, 248, 250), outline=LINE, width=2)
+    d.text((40 + pad, top + 26), "THE SHOP OWNER SAYS", font=font("NotoSans-Bold", 22), fill=GREY)
+    d.text((40 + pad, top + 62), "examples/from-words/brief.md", font=font("NotoSans-Regular", 21), fill=GREY)
+    y = top + body_top - 36
+    for indent, part in rows:
+        if part:
+            put_text(img, part, 40 + pad + indent, y, size, INK)
+        y += lead
+
+    ax0, ax1, ay = 40 + card_w + 24, 40 + card_w + 226, h // 2
+    arrow(d, ax0, ay, ax1, ay)
+    d.text(((ax0 + ax1) // 2, ay - 56), "RtlPrint", font=font("NotoSans-Bold", 26), fill=BLUE, anchor="mm")
+    d.text(((ax0 + ax1) // 2, ay - 28), "MCP server", font=font("NotoSans-Bold", 26), fill=BLUE, anchor="mm")
+    d.text(((ax0 + ax1) // 2, ay + 40), "errors fixed,", font=font("NotoSans-Regular", 21), fill=GREY, anchor="mm")
+    d.text(((ax0 + ax1) // 2, ay + 66), "QR checked", font=font("NotoSans-Regular", 21), fill=GREY, anchor="mm")
+
+    img.paste(receipt, (w - 40 - receipt.width, (h - receipt.height) // 2))
+    return img
+
+
+def stamped_receipt_png() -> None:
+    """examples/from-words/receipt.png: the receipt the template draws, marked with the template's
+    fingerprint so a test can tell when the picture is out of date (a one-word edit moves too few
+    pixels for a pixel comparison to notice)."""
+    from PIL.PngImagePlugin import PngInfo
+
+    data = json.loads((ROOT / "examples" / "from-words" / "receipt.json").read_text(encoding="utf-8"))
+    info = PngInfo()
+    info.add_text("template-sha256", template_fingerprint(data))
+    path = ROOT / "examples" / "from-words" / "receipt.png"
+    from_dict(data, path.parent).image().save(path, pnginfo=info, optimize=True)
+    print("wrote", path.relative_to(ROOT))
+
+
+def template_fingerprint(data: dict) -> str:
+    """The same for any line endings or spacing in the JSON file."""
+    import hashlib
+
+    return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=True).encode("ascii")).hexdigest()
+
+
 # ---- social preview (upload it by hand: Settings > Social preview) -----------------------------
 
 def social_preview(cafe_img: Image.Image) -> Image.Image:
@@ -259,4 +348,6 @@ if __name__ == "__main__":
     save(framed(c), "receipt-cafe-80mm.png")
     save(framed(bakery()), "receipt-bakery-58mm.png")
     save(framed(urdu()), "receipt-urdu-58mm.png")
+    stamped_receipt_png()
+    save(from_words(), "demo-from-words.png")
     save(social_preview(c), "social-preview.png")

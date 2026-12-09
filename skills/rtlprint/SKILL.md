@@ -78,8 +78,9 @@ unless the user asks.
   folder (`RTLPRINT_LOGO_DIR`); then the file name inside that folder works.
 - **Saudi simplified tax invoice (B2C):** visible fields must be in Arabic (English may be added),
   and it needs the ZATCA QR: `zatca_qr` with `seller`, `vat_number` (15 digits), `timestamp`
-  (ISO 8601 with a zone, like `2026-12-05T10:30:00Z`), `total` (with VAT), `vat`, at most 2
-  decimals. RtlPrint builds the QR text from ZATCA's specification; it is a helper, not a
+  (the invoice's date and time as on the invoice, no zone: `2026-12-09T14:20:00`, as ZATCA's SDK
+  writes it; never the local time with a `Z`, ZATCA's sandbox warns on that), `total`
+  (with VAT), `vat`, at most 2 decimals. RtlPrint builds the QR text from ZATCA's specification; it is a helper, not a
   certification, and it signs nothing. Say so if the user asks about compliance.
 - **Not every receipt is Arabic:** for an English-only receipt use `"direction": "ltr"`.
 
