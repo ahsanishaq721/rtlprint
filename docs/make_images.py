@@ -304,16 +304,164 @@ def from_words() -> Image.Image:
     return img
 
 
-def stamped_receipt_png() -> None:
-    """examples/from-words/receipt.png: the receipt the template draws, marked with the template's
+def from_photo() -> Image.Image:
+    """The photo of the old receipt on the left, the new receipt the assistant made from it on the right."""
+    folder = ROOT / "examples" / "from-photo"
+    photo = Image.open(folder / "photo.jpg").convert("RGB")
+    photo = photo.resize((round(photo.width * 700 / photo.height), 700), Image.LANCZOS)
+    receipt = framed(from_dict(json.loads((folder / "receipt.json").read_text(encoding="utf-8")), folder).image())
+    receipt = receipt.resize((round(receipt.width * 0.50), round(receipt.height * 0.50)), Image.LANCZOS)
+
+    h = max(photo.height, receipt.height) + 2 * 70
+    w = 40 + photo.width + 330 + receipt.width + 40
+    img = Image.new("RGB", (w, h), WHITE)
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=18, outline=LINE, width=2)
+
+    py = (h - photo.height) // 2 + 14
+    d.text((40, py - 40), "A PHOTO OF THE OLD RECEIPT (made up)", font=font("NotoSans-Bold", 20), fill=GREY)
+    img.paste(photo, (40, py))
+    d.rectangle((39, py - 1, 40 + photo.width, py + photo.height), outline=LINE, width=2)
+
+    ax0, ax1, ay = 40 + photo.width + 24, 40 + photo.width + 306, h // 2
+    arrow(d, ax0, ay, ax1, ay)
+    d.text(((ax0 + ax1) // 2, ay - 120), "RtlPrint", font=font("NotoSans-Bold", 26), fill=BLUE, anchor="mm")
+    d.text(((ax0 + ax1) // 2, ay - 92), "MCP server", font=font("NotoSans-Bold", 26), fill=BLUE, anchor="mm")
+    notes = ["reads the photo", "field by field", "", "arithmetic checked:", "a misread digit shows", "", "2 values not read,", "so the owner is asked", "(not guessed)"]
+    for i, line in enumerate(notes):
+        d.text(((ax0 + ax1) // 2, ay + 38 + i * 26), line, font=font("NotoSans-Regular", 21), fill=GREY, anchor="mm")
+
+    ry = (h - receipt.height) // 2 + 14
+    d.text((w - 40 - receipt.width, ry - 40), "THE NEW RECEIPT", font=font("NotoSans-Bold", 20), fill=GREY)
+    img.paste(receipt, (w - 40 - receipt.width, ry))
+    return img
+
+
+def check_totals_picture() -> Image.Image:
+    """BEFORE: a first reading with two mistakes and what check_totals says. AFTER: the owner answered and
+    every line adds up. The numbers come from the real check_totals and the real examples/from-photo files."""
+    import copy
+
+    from rtlprint import check_reading
+
+    folder = ROOT / "examples" / "from-photo"
+    reading = json.loads((folder / "reading.json").read_text(encoding="utf-8"))
+    truth = json.loads((folder / "truth.json").read_text(encoding="utf-8"))
+    amounts = reading["amounts"]
+
+    def english(name: str) -> str:
+        return name.split(" / ")[-1]
+
+    first = copy.deepcopy(amounts)
+    first["items"][4]["qty"] = "8"           # the same two staged mistakes as demo.py
+    first["items"][2]["amount"] = "47.00"
+    after = copy.deepcopy(amounts)
+    after["items"][2]["amount"] = truth["items"][2]["amount"]  # what the owner confirmed
+    before_report, after_report = check_reading(first), check_reading(after)
+    assert before_report.count("mismatch") == 3 and after_report.complete
+
+    W, PAD = 1500, 36
+    col_w = 600
+    xa, xb = PAD, W - PAD - col_w
+    top = 150
+    row_h = 46
+    n_rows = len(first["items"]) + 1
+    table_h = n_rows * row_h
+    h = top + table_h + 28 + 250 + 130
+    img = Image.new("RGB", (W, h), WHITE)
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((0, 0, W - 1, h - 1), radius=18, outline=LINE, width=2)
+    d.text((W // 2, 44), "check_totals: a wrong number is caught before it reaches the paper",
+           font=font("NotoSans-Bold", 32), fill=INK, anchor="mm")
+    d.text((W // 2, 88), "The numbers on a receipt must add up. A digit misread from a photo breaks the sums, so it shows.",
+           font=font("NotoSans-Regular", 22), fill=GREY, anchor="mm")
+
+    def table(x0: int, items: list, red: set, green: set) -> None:
+        cols = [x0 + 14, x0 + 330, x0 + 440, x0 + 580]   # name, qty, price, amount (right edge of the last three)
+        d.text((cols[0], top), "Item", font=font("NotoSans-Bold", 20), fill=GREY)
+        for cx, label in zip(cols[1:], ["Qty", "Price", "Amount"]):
+            d.text((cx, top), label, font=font("NotoSans-Bold", 20), fill=GREY, anchor="ra")
+        for i, item in enumerate(items):
+            y = top + row_h * (i + 1)
+            d.line((x0, y - 8, x0 + col_w, y - 8), fill=LINE, width=1)
+            d.text((cols[0], y), english(item["name"]), font=font("NotoSans-Regular", 21), fill=INK)
+            for key, cx in zip(["qty", "price", "amount"], cols[1:]):
+                value = item.get(key)
+                shown = "not read" if value is None else value
+                colour = RED if (i, key) in red else GREEN if (i, key) in green else (GREY if value is None else INK)
+                if (i, key) in red | green:
+                    tw = d.textlength(shown, font=font("NotoSans-Bold", 21))
+                    d.rounded_rectangle((cx - tw - 8, y - 5, cx + 8, y + 29), radius=6,
+                                        fill=(255, 235, 233) if (i, key) in red else (218, 251, 225))
+                d.text((cx, y), shown, font=font("NotoSans-Bold" if (i, key) in red | green else "NotoSans-Regular", 21),
+                       fill=colour, anchor="ra")
+
+    def head(x0: int, word: str, colour, sub: str) -> None:
+        d.text((x0, 128), word, font=font("NotoSans-Bold", 26), fill=colour)
+        d.text((x0 + 150, 133), sub, font=font("NotoSans-Regular", 21), fill=GREY)
+
+    head(xa, "BEFORE", RED, "a first reading, with two mistakes")
+    head(xb, "AFTER", GREEN, "the owner answered, so the receipt is drawn")
+    top += 24
+    table(xa, first["items"], {(4, "qty"), (2, "amount")}, set())
+    table(xb, after["items"], set(), {(2, "amount")})
+
+    def verdict(x0: int, report, colour, title: str, lines: list[str]) -> None:
+        y0 = top + table_h + 28
+        d.rounded_rectangle((x0, y0, x0 + col_w, y0 + 250), radius=14, fill=(246, 248, 250), outline=colour, width=3)
+        d.text((x0 + 22, y0 + 18), title, font=font("NotoSans-Bold", 25), fill=colour)
+        y = y0 + 62
+        for line in lines:
+            d.text((x0 + 22, y), line, font=font("NotoSans-Regular", 20), fill=INK)
+            y += 31
+
+    ok_n = lambda r: r.count("ok") + r.count("note")
+    bad = [f for f in before_report.findings if f.status == "mismatch"]
+    lines = []
+    for f in bad:
+        if f.where.startswith("item"):
+            n, nm = f.where.split(" ", 2)[1], english(f.where[f.where.index("(") + 1:-1]) if "(" in f.where else ("", "")
+            worked = f.text.split("worked out ")[1].split(",")[0]
+            printed = f.text.split("printed ")[1].split(";")[0]
+            lines.append(f"Line {n} ({nm}): works out to {worked}, reads {printed}")
+        else:
+            total_line = f.text.split(" (")[0].replace("the 5 amounts add up to", "The 5 amounts add up to").replace(
+                "but the total is", "but the total says")
+            lines.append(total_line)
+    lines.append("Go back to the photo. Do not change a number")
+    lines.append("just to make it add up.")
+    verdict(xa, before_report, RED, f"check_totals: {ok_n(before_report)} fine, {before_report.count('mismatch')} wrong", lines)
+    verdict(xb, after_report, GREEN, f"check_totals: {ok_n(after_report)} fine, 0 wrong, 0 to confirm", [
+        "Every line, the total, the VAT and the change",
+        "add up. Two values the photo could not show",
+        "(the VAT number and one amount) were asked from",
+        "the owner, not guessed. The receipt is now drawn,",
+        "scan-checked and saved.",
+    ])
+
+    ax0, ax1, ay = xa + col_w + 24, xb - 24, top + table_h // 2 + 30
+    arrow(d, ax0, ay, ax1, ay)
+    mid = (ax0 + ax1) // 2
+    for k, (t, bold) in enumerate([("ask the owner", True), ("about what the", False), ("photo can't show", False)]):
+        d.text((mid, ay - 100 + k * 26), t, font=font("NotoSans-Bold" if bold else "NotoSans-Regular", 19), fill=BLUE if bold else GREY, anchor="mm")
+    for k, t in enumerate(["then check", "the sums again"]):
+        d.text((mid, ay + 36 + k * 26), t, font=font("NotoSans-Regular", 19), fill=GREY, anchor="mm")
+    d.text((W // 2, h - 40), "Made-up sample (examples/from-photo). The tool is check_totals: an MCP tool, the rtlprint totals command and a Python function.",
+           font=font("NotoSans-Regular", 19), fill=GREY, anchor="mm")
+    return img
+
+
+
+def stamped_receipt_png(example: str = "from-words") -> None:
+    """examples/<example>/receipt.png: the receipt the template draws, marked with the template's
     fingerprint so a test can tell when the picture is out of date (a one-word edit moves too few
     pixels for a pixel comparison to notice)."""
     from PIL.PngImagePlugin import PngInfo
 
-    data = json.loads((ROOT / "examples" / "from-words" / "receipt.json").read_text(encoding="utf-8"))
+    data = json.loads((ROOT / "examples" / example / "receipt.json").read_text(encoding="utf-8"))
     info = PngInfo()
     info.add_text("template-sha256", template_fingerprint(data))
-    path = ROOT / "examples" / "from-words" / "receipt.png"
+    path = ROOT / "examples" / example / "receipt.png"
     from_dict(data, path.parent).image().save(path, pnginfo=info, optimize=True)
     print("wrote", path.relative_to(ROOT))
 
@@ -348,6 +496,9 @@ if __name__ == "__main__":
     save(framed(c), "receipt-cafe-80mm.png")
     save(framed(bakery()), "receipt-bakery-58mm.png")
     save(framed(urdu()), "receipt-urdu-58mm.png")
-    stamped_receipt_png()
+    stamped_receipt_png("from-words")
+    stamped_receipt_png("from-photo")
     save(from_words(), "demo-from-words.png")
+    save(from_photo(), "demo-from-photo.png")
+    save(check_totals_picture(), "check-totals.png")
     save(social_preview(c), "social-preview.png")

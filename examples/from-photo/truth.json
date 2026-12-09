@@ -1,0 +1,29 @@
+{
+  "_about": "Everything printed on the made-up old receipt in photo.jpg. make_photo.py draws the photo from this file; the tests compare a reading of the photo with it. All names, numbers and prices are made up.",
+  "paper": "58mm",
+  "shop_ar": "بقالة الواحة",
+  "shop_en": "Al Waha Grocery",
+  "branch": "فرع 2 / Branch 2",
+  "receipt_no": "000417",
+  "date": "2026-12-08",
+  "time": "18:42",
+  "cashier": "2",
+  "vat_number": "399999999900003",
+  "items": [
+    {"name_ar": "حليب كامل الدسم", "name_en": "Full-fat milk 1L", "qty": "2", "price": "6.50", "amount": "13.00"},
+    {"name_ar": "خبز عربي", "name_en": "Arabic bread", "qty": "1", "price": "3.00", "amount": "3.00"},
+    {"name_ar": "أرز بسمتي 5 كجم", "name_en": "Basmati rice 5 kg", "qty": "1", "price": "41.00", "amount": "41.00"},
+    {"name_ar": "زيت زيتون 500 مل", "name_en": "Olive oil 500 ml", "qty": "1", "price": "27.50", "amount": "27.50"},
+    {"name_ar": "مياه 1.5 لتر", "name_en": "Water 1.5 L", "qty": "6", "price": "1.50", "amount": "9.00"}
+  ],
+  "subtotal": "81.30",
+  "vat_rate": "15",
+  "vat": "12.20",
+  "total": "93.50",
+  "paid": "100.00",
+  "change": "6.50",
+  "hidden": {
+    "vat_number": "a coffee stain covers the last digits of the VAT number",
+    "items[2].amount": "the ink is faded away on the amount of line 3 (the quantity and unit price beside it are readable)"
+  }
+}

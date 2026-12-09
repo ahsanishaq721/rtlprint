@@ -10,6 +10,7 @@ Tools (all names use only letters and _, so every client accepts them):
   render_receipt    template -> a picture of the printed receipt (read only)
   save_receipt      template -> PNG + ESC/POS printer bytes in the output folder
   check_receipt     will the QR codes still scan after a thermal print? (simulation)
+  check_totals      does the arithmetic of a receipt add up? (catches a misread digit from a photo)
   decode_zatca_qr   read the text of a Saudi e-invoice QR code back into its fields
 
 Safety: a template cannot make the server read files, except logos inside the folder named by
@@ -40,7 +41,7 @@ except ImportError as e:  # pragma: no cover - only without the extra
         f"rtlprint-mcp needs the MCP extra: pip install \"rtlprint[mcp]\" ({e})"
     ) from None
 
-from . import __version__, zatca
+from . import __version__, totals, zatca
 from .template import TemplateError, from_dict
 
 GUIDE = files("rtlprint").joinpath("guide.md").read_text(encoding="utf-8")
@@ -50,8 +51,8 @@ INSTRUCTIONS = (
     "RtlPrint draws receipts for thermal (ESC/POS) printers in Arabic + English (also Urdu, Persian), "
     "with correct joined letters, right-to-left lines, the Saudi riyal sign and ZATCA e-invoice QR codes. "
     "Call receipt_guide once for the JSON template format, then render_receipt to see the receipt, "
-    "fix any errors it lists, and save_receipt when the user wants the files. Never invent VAT numbers, "
-    "prices or shop details."
+    "fix any errors it lists, and save_receipt when the user wants the files. From a photo, read only what "
+    "you can, then call check_totals. Never invent VAT numbers, prices or shop details."
 )
 
 # A loose but helpful schema: no oneOf/anyOf/$ref, which some clients (Gemini) do not accept.
@@ -81,6 +82,28 @@ TEMPLATE_SCHEMA = {
         },
     },
     "required": ["lines"],
+}
+
+READING_SCHEMA = {
+    "type": "object",
+    "description": (
+        "What was read from a receipt: {\"items\": [{\"qty\": 2, \"price\": \"6.50\", \"amount\": \"13.00\"}], "
+        "\"total\": \"13.00\", \"vat\": \"1.70\", \"subtotal\": \"11.30\", \"vat_rate\": \"15\", "
+        "\"prices_include_vat\": true, \"paid\": \"20.00\", \"change\": \"7.00\"}. Numbers as text or numbers; "
+        "null = printed but unreadable; a key left out = not printed."
+    ),
+    "properties": {
+        "items": {"type": "array", "minItems": 1, "items": {"type": "object",
+                  "description": "name (optional), qty (default 1), price, amount (required, null if unread)"}},
+        "subtotal": {"description": "text or number; null = unreadable; leave the key out = not printed"},
+        "vat": {"description": "text or number; null = unreadable; leave the key out = not printed"},
+        "total": {"description": "text or number; null = unreadable; leave the key out = not printed"},
+        "vat_rate": {"description": "one rate in percent, text or number, default 15"},
+        "prices_include_vat": {"type": "boolean", "description": "true (default): line prices include VAT"},
+        "paid": {"description": "text or number; null = unreadable; leave the key out = not printed"},
+        "change": {"description": "text or number; null = unreadable; leave the key out = not printed"},
+    },
+    "required": ["items"],
 }
 
 # Validation accepts JSON text too (some clients send it), but the schema shown is the object.
@@ -221,6 +244,28 @@ def check_receipt(
         return str(receipt.check())
     except ImportError as e:
         raise ToolError(f"the scan-check needs a QR reader: pip install \"rtlprint[check]\" ({e})") from None
+
+
+@mcp.tool(
+    title="Check the arithmetic of a receipt",
+    annotations=ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False),
+)
+def check_totals(
+    reading: Annotated[dict[str, Any] | str, WithJsonSchema(READING_SCHEMA)],
+) -> str:
+    """Check that the numbers read from a receipt (a photo, or the user's words) add up: qty x price
+    per line, the lines against the total, the VAT split, paid minus total = change. Use it BEFORE
+    drawing a receipt from a photo: a misread digit breaks a sum. Say a value could not be read with
+    null; leave a key out when the receipt does not print it. Never fill an unread number yourself."""
+    if isinstance(reading, str):
+        try:
+            reading = json.loads(reading)
+        except json.JSONDecodeError as e:
+            raise ToolError(f"the reading is not valid JSON (line {e.lineno}, column {e.colno}): {e.msg}") from None
+    try:
+        return str(totals.check_reading(reading))
+    except ValueError as e:
+        raise ToolError(str(e)) from None
 
 
 @mcp.tool(

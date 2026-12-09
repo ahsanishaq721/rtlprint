@@ -191,3 +191,30 @@ def test_module_is_reachable_from_the_package():
     import rtlprint
 
     assert rtlprint.zatca is zatca
+
+
+# ---- a standard (B2B) invoice's QR ----------------------------------------------------------------
+
+def test_a_standard_invoice_qr_has_tags_1_to_8_and_is_drawn_exactly_as_given():
+    """ZATCA makes the QR of a standard (B2B) invoice itself, during clearance, and the taxpayer only
+    draws the text it gets back (Detailed Guidelines, FAQ: "Taxpayers are expected just to visualize
+    the QR Code"). The QR has tags 1 to 8; tag 9 is only for simplified invoices (Detailed Technical
+    Guideline, section 6). ZATCA's own SDK 3.4.9 samples agree (all 20 sample invoices read on 9 Dec
+    2026): the standard ones (type code 01) have tags 1 to 8 and 456 to 536 characters, the simplified
+    ones (type code 02) tags 1 to 9 and 628 to 632 characters. This is a
+    made-up one of the same shape, built from the sandbox QR above without its tag 9."""
+    zxingcpp = pytest.importorskip("zxingcpp")
+    from rtlprint import Receipt
+
+    full = decode(SANDBOX_QR)
+    standard = encode("Al Waha", "399999999900003", "2026-12-09T19:05:00", "93.50", "12.20",
+                      invoice_hash=full["invoice_hash"], signature=full["signature"], public_key=full["public_key"])
+    fields = decode(standard)
+    assert list(fields) == ["seller", "vat_number", "timestamp", "total", "vat", "invoice_hash", "signature", "public_key"]
+    assert "ca_signature" not in fields and fields["total"] == "93.50"
+    for paper in ("58mm", "80mm"):
+        receipt = Receipt(paper=paper).title("x").qr(standard)         # drawn as given, nothing rebuilt
+        assert receipt.check().ok
+        found = [r.text for r in zxingcpp.read_barcodes(receipt.image().convert("L"))
+                 if r.format == zxingcpp.BarcodeFormat.QRCode]
+        assert found == [standard]

@@ -19,7 +19,7 @@ from rtlprint import from_dict  # noqa: E402
 from rtlprint import mcp_server  # noqa: E402
 
 CAFE = {"paper": "58mm", "lines": [{"title": "مقهى"}, {"row": ["قهوة / Coffee", "12.50"]}, {"total": ["Total", "12.50 \u20c1"]}]}
-TOOLS = {"receipt_guide", "render_receipt", "save_receipt", "check_receipt", "decode_zatca_qr"}
+TOOLS = {"receipt_guide", "render_receipt", "save_receipt", "check_receipt", "check_totals", "decode_zatca_qr"}
 
 
 def call(name, args=None, server=mcp_server.mcp):
@@ -233,3 +233,44 @@ def test_allow_files_folder_in_the_library(tmp_path):
     with pytest.raises(ValueError, match="does not exist"):
         from_dict({"lines": [{"text": "x"}]}, allow_files=tmp_path / "missing")
     assert Path(tmp_path / "x.png").exists()
+
+
+# ---- check_totals: the numbers read from a photo ---------------------------------------------------
+
+READING = {
+    "items": [{"qty": "2", "price": "6.50", "amount": "13.00"}, {"qty": "1", "price": "41.00", "amount": None}],
+    "total": "54.00", "vat_rate": "15", "paid": "100.00", "change": "46.00",
+}
+
+
+def test_check_totals_answers_in_text_and_names_what_is_missing():
+    r = call("check_totals", {"reading": READING})
+    assert not r.is_error
+    answer = text(r)
+    assert answer.startswith("Receipt arithmetic:") and "MISSING  item 2" in answer and "ask the owner" in answer
+    assert "both ways agree" in answer and "OK       item 1: 2 x 6.50 = 13.00" in answer
+
+
+def test_check_totals_catches_a_misread_digit_and_accepts_json_text():
+    wrong = {**READING, "items": [{"qty": "8", "price": "6.50", "amount": "13.00"}, {"amount": "41.00"}]}
+    r = call("check_totals", {"reading": json.dumps(wrong)})          # some clients send the object as JSON text
+    assert not r.is_error and "MISMATCH item 1" in text(r) and "a digit was probably misread" in text(r)
+
+
+def test_check_totals_bad_input_is_a_tool_error_the_model_can_read():
+    for bad, part in (({"items": [{"amount": "13.00 SAR"}]}, "write only the digits"),
+                      ({"items": [{"amount": "1"}], "totl": "1"}, "did you mean 'total'"),
+                      ("{not json", "not valid JSON"),
+                      ({"items": []}, "at least one line")):
+        r = call("check_totals", {"reading": bad})
+        assert r.is_error and part in text(r), text(r)
+        assert "Traceback" not in text(r)
+
+
+def test_check_totals_schema_has_no_features_some_clients_reject():
+    listed, _ = tools()
+    schema = json.dumps(next(t for t in listed if t.name == "check_totals").input_schema)
+    for word in ("anyOf", "oneOf", "$ref", "allOf"):
+        assert word not in schema
+    assert '"type": ["' not in schema                                # Gemini wants one type word, not a list
+    assert next(t for t in listed if t.name == "check_totals").annotations.read_only_hint is True

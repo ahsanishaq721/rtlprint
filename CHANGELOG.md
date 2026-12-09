@@ -12,7 +12,7 @@ The first release (0.1.0) is in progress. So far it has:
 - Arabic shaping with HarfBuzz, and a receipt-sized part of the Unicode bidi algorithm, so numbers, prices and VAT numbers stay readable inside Arabic lines
 - Bundled fonts: Noto Naskh Arabic (with the new Saudi riyal sign, U+20C1) and Noto Sans
 - Output as a 1-bit image, a PNG, and ESC/POS raster bytes (`GS v 0`)
-- JSON templates, and the `rtlprint` command: `render`, `check`, `zatca-qr`, `zatca-decode`, `guide`
+- JSON templates, and the `rtlprint` command: `render`, `check`, `totals`, `zatca-qr`, `zatca-decode`, `guide`
 - Logos, resized to printer dots before dithering
 - QR codes sized for thermal paper, and `check()`: will the QR still scan after a cheap print?
 - Saudi e-invoice (ZATCA) QR helper: `zatca_qr()`, `zatca.encode()`, `zatca.decode()`
@@ -20,14 +20,18 @@ The first release (0.1.0) is in progress. So far it has:
 - MCP server `rtlprint-mcp` for AI assistants, with a picture of the receipt in every answer
 - Agent skill in `skills/rtlprint`
 - Demo `examples/from-words`: a shop owner's request, the receipt made from it, and `demo.py`, which runs the real MCP server offline and shows an assistant fixing its drafts from the server's errors
+- `check_totals` (also `rtlprint totals` and the MCP tool): checks that the numbers read from a receipt add up (quantity x price, the lines against the total, the VAT split, paid minus total = change), so a misread digit from a photo is named; a value that could not be read is listed as missing and never filled in
+- Demo `examples/from-photo`: a made-up photo of an old paper receipt (a coffee stain over the VAT number, one faded amount), what Claude Code read from it, the owner's answers, the new receipt, a before and after picture of the check (`docs/images/check-totals.png`), and `demo.py` over the real MCP server
 
 ### Changed
 
+- The guide and skill now say how to copy a receipt from a photo, that `zatca_qr` in a template makes tags 1 to 5 only, how a standard (B2B) invoice's QR differs (ZATCA makes it at clearance, tags 1 to 8: draw the text it returns with `qr`), and that `2 x 6.50` in one cell of an `rtl` receipt prints as `x 6.50 2`
 - The MCP server no longer logs every refused template on stderr (log level `WARNING`)
 - The guide, skill, README and `zatca.encode` docs now give the ZATCA QR time as the invoice's date and time with no zone (`2026-12-09T14:20:00`), as ZATCA's SDK 3.4.9 writes it; UTC with `Z` is accepted too; never the local time with `Z`. `encode` docs say how tags 6 to 9 are laid out
 
 ### Checked
 
+- ZATCA's own SDK 3.4.9 samples: the 20 sample invoices carry QR tags 1 to 8 (standard, type code 01) or 1 to 9 (simplified, type code 02); `zatca.decode` reads both, and `qr()` draws ZATCA's standard-invoice QR text as given (rated SAFE on 58 mm and 80 mm by the scan-check)
 - ZATCA's Integration Sandbox passed (REPORTED / PASS) a test simplified invoice whose QR was built by `zatca.encode`, and `encode` rebuilds the QR of ZATCA's newest SDK (3.4.9) byte for byte; both QRs are now tests. A test, not a certification. ZATCA's older SDK 3.0.8 lays the QR out differently; the sandbox and 3.4.9 both refused its QR
 
 [Unreleased]: https://github.com/ahsanishaq721/rtlprint/commits/main

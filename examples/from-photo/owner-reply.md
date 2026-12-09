@@ -1,0 +1,3 @@
+- The VAT number is 399999999900003.
+- Yes, the rice is 41.00.
+- The next receipt number is 000418.

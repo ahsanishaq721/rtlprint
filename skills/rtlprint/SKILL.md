@@ -13,7 +13,7 @@ Arabic font and sending Arabic as text prints broken, reversed letters.
 
 ## Which way to run it
 
-1. **MCP tools available** (`render_receipt`, `save_receipt`, `check_receipt`, `receipt_guide`):
+1. **MCP tools available** (`render_receipt`, `save_receipt`, `check_receipt`, `check_totals`, `receipt_guide`):
    use them. `render_receipt` returns the picture; look at it.
 2. **Otherwise, the command line** (after `pip install rtlprint`):
    `rtlprint render receipt.json -o receipt.png --escpos receipt.bin`, then open `receipt.png`.
@@ -38,9 +38,19 @@ Copy this checklist and tick it off:
 
 **1. Facts.** Shop name (in both languages if both are used), items with quantity and price, VAT
 rate and VAT number, date and time, paper width (58mm or 80mm; ask if unknown, default 80mm).
-From a photo of a paper receipt: copy what is printed, field by field, and list anything that is
-unreadable instead of guessing it. Never make up a VAT number, price, address or date; ask, or
-leave the line out.
+Never make up a VAT number, price, address or date; ask, or leave the line out.
+
+**From a photo of a paper receipt:** (1) look at the whole photo, then zoom in on faded, stained or
+folded places before you decide something is unreadable; (2) write down only what you can read,
+field by field: a value you cannot read is `null` and goes on a list, never a guess, even when it
+"must be" 41.00 or the VAT number looks like a pattern; (3) run `check_totals` (MCP) or
+`rtlprint totals reading.json` on the numbers: a misread digit (a 6 taken for an 8) breaks a
+quantity x price, a sum or the VAT split, and the answer names the line, so look at the photo again
+there and never change a number only to make it add up; (4) ask the user for each missing value, and
+check an answer about something partly readable against the part you could read (the VAT number the
+user gives must start and end with the digits you saw); (5) the photo gives the layout and the
+items: the new receipt's date, time and number belong to the new sale, never copy the old ones into
+a QR code. Say in your reply what you could not read and what the user told you.
 
 **2. Template.** Start from the example in the reference. Keep the user's words for item names.
 
@@ -65,9 +75,12 @@ unless the user asks.
   `"48.50 \u20c1"`. Apps that adopted the sign before Unicode 17 (Sep 2025) often store U+20C0
   (the Kyrgyz som sign) or U+FDFC (the Iranian rial sign) and draw it with a custom font; copied
   into a receipt, that prints the wrong sign. RtlPrint warns about U+20C0. When unsure, write `SAR`.
-- **Money math:** compute with Python `Decimal`, never in your head, and keep it consistent:
-  subtotal + VAT = total. When prices include 15% VAT: subtotal = total / 1.15, rounded to 2 places,
-  and VAT = total - subtotal. Prefer the numbers from the user's own system when they have them.
+- **Money math:** never in your head. Use `check_totals` (MCP, or `rtlprint totals`), or Python
+  `Decimal`, and keep it consistent: subtotal + VAT = total. When prices include 15% VAT: subtotal =
+  total / 1.15, rounded to 2 places, and VAT = total - subtotal. Prefer the numbers from the user's
+  own system when they have them.
+- **Quantity and price in one cell:** `"2 x 6.50"` in an `rtl` receipt prints as `x 6.50 2`. Use one
+  cell for quantity, one for price and one for the amount.
 - **Numbers stay plain:** `"1250.50"`, no thousands comma in ZATCA fields, no words. RtlPrint keeps
   digits left-to-right inside Arabic lines by itself; do not add bidi control characters.
 - **Bilingual labels:** `"الإجمالي / Total"` on one line works and is the common Gulf style.
@@ -82,6 +95,14 @@ unless the user asks.
   writes it; never the local time with a `Z`, ZATCA's sandbox warns on that), `total`
   (with VAT), `vat`, at most 2 decimals. RtlPrint builds the QR text from ZATCA's specification; it is a helper, not a
   certification, and it signs nothing. Say so if the user asks about compliance.
+  In a template, `zatca_qr` makes tags 1 to 5 only. A phase 2 simplified invoice needs tags 1 to 9,
+  and tags 6 to 9 come from the user's signing system: when it gives the finished QR text, draw
+  that with `{"qr": "<text>"}`.
+- **Saudi standard tax invoice (B2B, business buyer, buyer VAT number):** ZATCA clears it before the
+  buyer gets it and makes the QR text itself (tags 1 to 8). Do not build that QR with `zatca_qr`;
+  draw the text ZATCA returned with `{"qr": "<text>"}`, unchanged. The legal invoice is an XML or
+  PDF/A-3 file, so a thermal print is only a visual copy. Tell the user RtlPrint signs and clears
+  nothing.
 - **Not every receipt is Arabic:** for an English-only receipt use `"direction": "ltr"`.
 
 ## Python example

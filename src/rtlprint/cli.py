@@ -1,5 +1,6 @@
 """rtlprint render receipt.json -o receipt.png [--escpos receipt.bin]
 rtlprint check receipt.json        (will the QR codes scan after a thermal print?)
+rtlprint totals reading.json      (does the arithmetic of a receipt add up? for copying from a photo)
 rtlprint zatca-qr --seller ... --vat-number ... --time ... --total ... --vat ...
 rtlprint zatca-decode <Base64 text from a ZATCA QR code>
 rtlprint guide                     (the JSON template format, for people and AI assistants)
@@ -26,6 +27,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--no-cut", action="store_true", help="do not add a paper cut to the ESC/POS bytes")
     c = sub.add_parser("check", help="will the QR codes on this receipt still scan after a thermal print? (needs rtlprint[check])")
     c.add_argument("template", help="path to a JSON receipt template")
+    t = sub.add_parser("totals", help="check that the numbers read from a receipt add up (a JSON file with items, total, vat ...)")
+    t.add_argument("reading", help="path to a JSON file with items, total, vat ... (a key left out = not printed, null = unreadable)")
     z = sub.add_parser("zatca-qr", help="print the Base64 text of a ZATCA e-invoice QR code (a helper, not a certification)")
     z.add_argument("--seller", required=True)
     z.add_argument("--vat-number", required=True)
@@ -54,6 +57,17 @@ def main(argv: list[str] | None = None) -> int:
             print(f"rtlprint: {e}", file=sys.stderr)
             return 2
         print(report)
+        return 0 if report.ok else 1
+    if args.command == "totals":
+        from .totals import check_reading
+
+        try:
+            with open(args.reading, encoding="utf-8") as f:
+                report = check_reading(json.load(f))
+        except (OSError, ValueError) as e:  # a bad file, bad JSON or a bad value: one clear line
+            print(f"rtlprint: {e}", file=sys.stderr)
+            return 2
+        sys.stdout.buffer.write((str(report) + chr(10)).encode("utf-8"))  # UTF-8 on every console
         return 0 if report.ok else 1
     if args.command == "zatca-qr":
         try:

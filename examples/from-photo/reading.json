@@ -1,0 +1,39 @@
+{
+  "_about": "What Claude Code read from photo.jpg, field by field, before any receipt was drawn. A value is written only when it could be read; null means it could not (and it is listed under unreadable). The numbers under amounts go to check_totals.",
+  "printed": {
+    "shop_ar": "بقالة الواحة",
+    "shop_en": "Al Waha Grocery",
+    "branch": "فرع 2 / Branch 2",
+    "receipt_no": "000417",
+    "date": "2026-12-08",
+    "time": "18:42",
+    "cashier": "2",
+    "vat_number": null,
+    "vat_number_seen": {"first_digits": "3999999", "last_digits": "003", "digits_hidden": 5}
+  },
+  "amounts": {
+    "items": [
+      {"name": "حليب كامل الدسم / Full-fat milk 1L", "qty": "2", "price": "6.50", "amount": "13.00"},
+      {"name": "خبز عربي / Arabic bread", "qty": "1", "price": "3.00", "amount": "3.00"},
+      {"name": "أرز بسمتي 5 كجم / Basmati rice 5 kg", "qty": "1", "price": "41.00", "amount": null},
+      {"name": "زيت زيتون 500 مل / Olive oil 500 ml", "qty": "1", "price": "27.50", "amount": "27.50"},
+      {"name": "مياه 1.5 لتر / Water 1.5 L", "qty": "6", "price": "1.50", "amount": "9.00"}
+    ],
+    "subtotal": "81.30",
+    "vat_rate": "15",
+    "vat": "12.20",
+    "total": "93.50",
+    "paid": "100.00",
+    "change": "6.50"
+  },
+  "unreadable": [
+    {"field": "vat_number", "why": "a coffee stain covers the middle of the number: the first 7 digits (3999999) and the last 3 (003) can be read, 5 digits in between cannot"},
+    {"field": "items[2].amount", "why": "the ink has faded away at the end of line 3 (Basmati rice); the quantity (1) and unit price (41.00) beside it can be read"}
+  ],
+  "not_on_the_paper": [
+    "a QR code",
+    "a tax-invoice title (the Saudi simplified tax invoice must say so)",
+    "any riyal sign: amounts are plain numbers"
+  ],
+  "paper": "a narrow till roll, about 58 mm judging by the letter size (an estimate from the photo, not a measurement)"
+}

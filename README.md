@@ -28,6 +28,7 @@ All three were drawn by RtlPrint ([`docs/make_images.py`](docs/make_images.py)).
 - You need a Saudi (ZATCA) e-invoice QR code on the receipt, built the way ZATCA's own tools build it.
 - Your customers read Urdu or Persian. Same engine, same font.
 - You print from Python, from another language through a JSON file, from n8n, or you want your AI assistant to make the receipt for you.
+- You want to copy an old paper receipt: give your AI assistant a photo, and it makes the same receipt for your new printer, and tells you what it could not read instead of guessing ([see how](#try-it-a-receipt-from-a-photo)).
 
 ## Quick start
 
@@ -73,6 +74,7 @@ Because the printer gets a picture, it doesn't need an Arabic font or an Arabic 
 | Using another language, or n8n | a JSON template and the `rtlprint` command | [JSON and the command line](#json-and-the-command-line) |
 | Asking Claude, Codex, Cursor, Copilot or Gemini | the MCP server: your assistant makes the receipt and gets a picture of it back | [AI assistants](#ai-assistants-mcp-server) |
 | Letting an AI write your code | the agent skill: it teaches your assistant the rules | [Agent skill](#agent-skill) |
+| Copying a paper receipt from a photo | the MCP server, with `check_totals` to catch a misread number | [A receipt from a photo](#try-it-a-receipt-from-a-photo) |
 
 ## Python
 
@@ -160,6 +162,8 @@ zatca.decode(text)   # {'seller': 'Palm Cafe', 'vat_number': '300123456700003', 
 
 **Checked against ZATCA:** a test simplified invoice with a QR built by `zatca.encode` passed ZATCA's Integration Sandbox (the test server for developers), and `zatca.encode` rebuilds the QR of ZATCA's newest SDK (3.4.9) byte for byte. Both QRs are in the tests; the details are in [DESIGN.md](DESIGN.md#checked-with-zatca-9-dec-2026).
 
+**Which QR for which invoice.** `zatca_qr` makes the QR of a *simplified* (B2C) invoice with tags 1 to 5. A phase 2 simplified invoice must carry tags 1 to 9, and tags 6 to 9 come from the signing step of your own e-invoicing system. A *standard* (B2B) invoice is different: ZATCA must clear it before the buyer gets it, and ZATCA makes its QR text during clearance (tags 1 to 8). You don't build that one, you draw the text ZATCA returns, as it is: `r.qr(text_from_zatca)`, or `{"qr": "..."}` in a template. Read from ZATCA's guidelines (version 2, Nov 2022) and checked on the 20 sample invoices of ZATCA's own SDK 3.4.9: the standard ones (type code 01) all have tags 1 to 8, the simplified ones (type code 02) all have tags 1 to 9. RtlPrint decodes such a QR and draws it as given; the scan-check rated ZATCA's own 528-character standard sample SAFE on 58 mm and 80 mm paper. A standard invoice's legal form is an XML or PDF/A-3 file, so a thermal print is only a visual copy. Not done: clearance and signing, and a standard invoice layout (buyer name, buyer VAT number, address).
+
 **This is a helper, not a certified ZATCA solution.** It doesn't sign invoices or talk to ZATCA, and ZATCA's live system checks more than its sandbox. Check your own invoices with ZATCA's tools before you go live.
 
 </details>
@@ -185,7 +189,7 @@ Write the receipt as JSON, from any language:
 rtlprint render receipt.json -o receipt.png --escpos receipt.bin
 ```
 
-`rtlprint guide` prints the full template format. `rtlprint check receipt.json` runs the QR scan check. In Python, `rtlprint.load("receipt.json")` or `rtlprint.from_dict(data)` gives you a `Receipt`.
+`rtlprint guide` prints the full template format. `rtlprint check receipt.json` runs the QR scan check. `rtlprint totals reading.json` checks that the numbers of a receipt add up (items, VAT, total, change). In Python, `rtlprint.load("receipt.json")` or `rtlprint.from_dict(data)` gives you a `Receipt`.
 
 If something is wrong, you get every problem at once, each with where it is and how to fix it:
 
@@ -257,6 +261,7 @@ What your assistant can do:
 | `render_receipt` | template in, **picture of the receipt** out; every mistake listed with its fix |
 | `save_receipt` | saves `name.png` and `name.bin` (the printer bytes) |
 | `check_receipt` | checks the QR codes will still scan after printing |
+| `check_totals` | checks that numbers read from a receipt or a photo add up, so a misread digit shows |
 | `decode_zatca_qr` | reads a Saudi e-invoice QR text back into its fields |
 
 Two optional settings (environment variables): `RTLPRINT_OUTPUT_DIR` is where files are saved (default `~/rtlprint-receipts`; it never overwrites a file). `RTLPRINT_LOGO_DIR` is a folder of logos your assistant may use by name. Without it the server opens no files at all, and a logo has to come as `data:` text. In the JSON block, add for example `"env": {"RTLPRINT_LOGO_DIR": "C:/shop/logos"}`.
@@ -289,6 +294,48 @@ python examples/from-words/demo.py
 [`demo.py`](examples/from-words/demo.py) starts the real `rtlprint-mcp` server over stdio, the way Claude, Codex and Cursor do. It sends three first drafts with mistakes that are easy to make (a wrong option, a VAT number one digit short, a time in the wrong format, the wrong riyal sign) and prints the server's real answers. Then it sends the final template, checks that the QR code will scan, and saves `tamr-al-madina.png` and `tamr-al-madina.bin`.
 
 The drafts are written by hand for the demo. The final template was written by Claude Code from the request, following the [agent skill](#agent-skill). The shop, the VAT number and the prices are made up. This shows the picture and the printer bytes, not a printed receipt: it hasn't been tested on a real printer yet.
+
+### Try it: a receipt from a photo
+
+A shop owner sends the assistant a photo of the receipt their old cash register prints, and writes:
+
+> This is a photo of the receipt my old cash register prints (photo.jpg). I bought a new 58 mm Bluetooth printer.
+>
+> Please make the same receipt for it, in Arabic and English, as a Saudi simplified tax invoice with the e-invoice QR code. Use the same sale as the example: the same items and the same cash paid, but today's date and time (9 Dec 2026, 7:05 pm).
+>
+> The paper is old and some of it is hard to read. Tell me what you could not read, and do not guess it.
+
+![On the left, a photo of an old paper receipt with a coffee stain over the VAT number and a faded amount. On the right, the new Arabic and English receipt with the same items, a simplified tax invoice title and a Saudi e-invoice QR code.](docs/images/demo-from-photo.png)
+
+A photo is where a wrong number sneaks in: a 6 looks like an 8, and a faded amount is easy to fill in with a guess. So the assistant works in this order. The picture below shows the check on this sample: first with two mistakes (before), then with the owner's answer (after).
+
+![Before: a first reading of the photo where a 6 was read as 8 and a faded amount was guessed as 47.00, and check_totals reports 3 wrong sums. After: the owner confirmed the amount, and check_totals reports 10 fine, 0 wrong.](docs/images/check-totals.png)
+
+1. It reads the photo field by field and writes down only what it can read. What it can't read stays empty and is listed ([`reading.json`](examples/from-photo/reading.json)). Here two things are hidden on purpose: a coffee stain covers 5 of the 15 digits of the VAT number, and the ink has faded away on the amount of one line.
+2. It runs `check_totals` on the numbers: quantity times price for every line, the lines against the total, the VAT split, cash minus total. A misread digit breaks one of these and the answer names the line. A value that was not read is listed as missing, never filled in.
+3. It asks the owner for what is missing. The owner answers ([`owner-reply.md`](examples/from-photo/owner-reply.md)):
+
+> - The VAT number is 399999999900003.
+> - Yes, the rice is 41.00.
+> - The next receipt number is 000418.
+
+4. The answer about the VAT number is checked against the digits that could be read (3999999, then 5 hidden, then 003), the sums are checked again, and only then the receipt is drawn, scan-checked and saved. That check catches a wrong length, start or end; a wrong digit under the stain still fits, so those digits are the owner's word.
+
+The old receipt gives the layout and the items. The date, time and number of the new receipt are the new sale's, and the owner's system should supply them: never copy the old date into a QR code.
+
+```bash
+pip install "rtlprint[mcp] @ git+https://github.com/ahsanishaq721/rtlprint"
+python examples/from-photo/demo.py
+```
+
+[`demo.py`](examples/from-photo/demo.py) runs steps 2 to 4 against the real `rtlprint-mcp` server over stdio, with no AI model and no internet. It first sends a **staged** first reading with two mistakes (a 6 read as an 8, and the faded amount guessed as 47.00) to show what `check_totals` says about them.
+
+What is real and what is staged:
+
+- [`photo.jpg`](examples/from-photo/photo.jpg) is **made up**: no camera and no real shop. [`make_photo.py`](examples/from-photo/make_photo.py) draws it from [`truth.json`](examples/from-photo/truth.json) and adds the paper, stain, fade, tilt, shadow and noise.
+- [`reading.json`](examples/from-photo/reading.json) is what Claude Code wrote after looking at the photo. The same session also wrote the sample, so this is not a blind test. The tests compare the reading with `truth.json`: every value read is right, the two hidden ones are listed, and the hidden digits appear nowhere in the reading. Try it with a photo of your own receipt.
+- The staged first reading and the owner's answers are written by hand for the demo.
+- Not tested: a real photo from a real phone, other people's receipts, and a printed receipt.
 
 ## Agent skill
 
@@ -325,6 +372,8 @@ gemini skills install https://github.com/ahsanishaq721/rtlprint.git --path skill
 ## Not done yet
 
 - A tested print on real printers
+- Reading a photo with a model beyond the one sample: only one made-up photo has been tried, and the same session that drew it read it
+- Standard (B2B) invoices: no layout with the buyer's details, no clearance or signing
 - Breaking very long words across lines, and the bidi control characters (LRI, RLI and the rest)
 - A Kotlin version for Android apps
 
