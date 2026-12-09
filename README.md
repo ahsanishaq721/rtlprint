@@ -1,6 +1,6 @@
 # RtlPrint
 
-**Print Arabic and English receipts on thermal printers, from Python.**
+**Arabic and English receipts for thermal printers, with the Arabic drawn correctly. A free Python library that also works with your AI assistant.**
 
 [![tests](https://github.com/ahsanishaq721/rtlprint/actions/workflows/ci.yml/badge.svg)](https://github.com/ahsanishaq721/rtlprint/actions/workflows/ci.yml)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
@@ -8,7 +8,25 @@
 
 ![Left: Arabic drawn letter by letter, so the letters don't join and the words run backwards. Right: the same lines drawn by RtlPrint, joined and in the right order.](docs/images/before-after.png)
 
-Send Arabic to a receipt printer as plain text and it often comes out backwards, with every letter cut apart ([a real example](https://github.com/python-escpos/python-escpos/issues/633)). RtlPrint draws the whole receipt as a picture at your printer's exact width, then gives you the bytes to print it. The Arabic joins, each line reads right to left, and prices and VAT numbers stay the right way round.
+**The problem:** send Arabic to a receipt printer as plain text and it often comes out backwards, with every letter cut apart ([a real example](https://github.com/python-escpos/python-escpos/issues/633)).
+
+**The fix:** RtlPrint draws the whole receipt as a picture, at your printer's exact width, and gives you the bytes to print it.
+
+## What you get
+
+| What RtlPrint does | Why it helps you |
+|---|---|
+| Joins Arabic letters, sets each line right to left, keeps prices and VAT numbers the right way round | Your customers can read the receipt, and your printer needs no Arabic font |
+| Makes a picture of the receipt first, for 58 mm, 80 mm or any other width | You see mistakes on the screen, before you use any paper |
+| Adds your logo and QR codes, and tests if the QR codes should still scan after a poor print | You find a QR code that is too small before your customers do |
+| Builds the Saudi e-invoice (ZATCA) QR code for simplified invoices | You don't have to write ZATCA's QR format yourself |
+| Takes Python code or a JSON file | You can use it from any language, or from n8n |
+| Comes with an MCP server, the standard way to add a tool to Claude, Codex, Cursor, Copilot or Gemini | You ask for a receipt in plain words and get it back as a picture and a print file |
+| Helps your AI assistant copy an old paper receipt from a photo ([see how](#try-it-a-receipt-from-a-photo)) | Numbers that don't add up are pointed out, and what can't be read is asked, not guessed |
+
+**Good for:** anyone who builds POS, restaurant or shop software for Arabic-speaking customers. Urdu and Persian work too.
+
+**What it is not:** a POS or billing app. It makes the receipt, and your software sends it to the printer. It doesn't sign invoices or send them to ZATCA.
 
 > [!NOTE]
 > RtlPrint is new (version 0.1, not on PyPI yet). Its tests pass on Windows and Linux, but nobody has printed with it on a real printer yet. If you have a thermal printer, [tell us how it went](https://github.com/ahsanishaq721/rtlprint/issues/new?template=2-printer-report.yml).
@@ -21,14 +39,6 @@ Send Arabic to a receipt printer as plain text and it often comes out backwards,
 | Arabic + English, logo, ZATCA QR | Saudi simplified tax invoice | Urdu + English |
 
 All three were drawn by RtlPrint ([`docs/make_images.py`](docs/make_images.py)). The shops, VAT numbers and prices are made up.
-
-## Who it's for
-
-- You build POS, restaurant or shop software for Saudi Arabia, the Gulf, or any Arabic-speaking customers.
-- You need a Saudi (ZATCA) e-invoice QR code on the receipt, built the way ZATCA's own tools build it.
-- Your customers read Urdu or Persian. Same engine, same font.
-- You print from Python, from another language through a JSON file, from n8n, or you want your AI assistant to make the receipt for you.
-- You want to copy an old paper receipt: give your AI assistant a photo, and it makes the same receipt for your new printer, and tells you what it could not read instead of guessing ([see how](#try-it-a-receipt-from-a-photo)).
 
 ## Quick start
 
