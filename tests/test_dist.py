@@ -2,9 +2,11 @@
 and tools/check_dist.py stops a wheel or sdist that lacks a font, carries junk, or has the wrong tag.
 The real build is checked in CI (the `package` job); these tests prove the checks themselves."""
 
+import copy
 import email.message
 import importlib.util
 import io
+import json
 import re
 import tarfile
 import zipfile
@@ -178,3 +180,36 @@ def test_release_without_a_changelog_section_fails(capsys, monkeypatch):
     monkeypatch.setattr("sys.argv", ["check_dist.py", "--notes", "v9.9.9"])
     assert check_dist.main() == 1
     assert "no '## [9.9.9]' section" in capsys.readouterr().err
+
+
+# ---- server.json (the MCP Registry entry) ---------------------------------------------------------
+
+SERVER = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
+
+
+def test_server_json_matches_the_readme_and_itself():
+    version = SERVER["version"]
+    assert check_dist.server_json_problems(SERVER, version, released(version)) == []
+    assert len(SERVER["description"]) <= 100  # the Registry's limit
+    assert SERVER["name"].startswith("io.github.ahsanishaq721/")  # GitHub login proves this prefix
+
+
+def test_server_json_problems_are_found():
+    version = SERVER["version"]
+    readme = released(version)
+    assert check_dist.server_json_problems(SERVER, "9.9.9", readme)  # a stale version
+    assert check_dist.server_json_problems(SERVER, version, readme.replace("mcp-name:", "name:"))  # no marker
+    assert check_dist.server_json_problems(SERVER, version, readme.replace("/rtlprint -->", "/rtlprint-x -->"))
+    half = copy.deepcopy(SERVER)
+    half["packages"][0]["runtimeArguments"][0]["value"] = "rtlprint[mcp]==0.0.9"  # one place forgotten
+    assert check_dist.server_json_problems(half, version, readme)
+
+
+def test_server_json_validates_against_the_packages_own_arguments():
+    """The Registry runs `uvx --with ... rtlprint <arguments>`: the arguments must be real commands."""
+    from rtlprint.cli import main
+
+    arguments = [a["value"] for a in SERVER["packages"][0]["packageArguments"]]
+    with pytest.raises(SystemExit) as stop:
+        main([*arguments, "--help"])
+    assert stop.value.code == 0

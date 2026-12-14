@@ -165,10 +165,9 @@ def test_decode_zatca_qr_gives_fields_and_clear_errors():
 
 # ---- the real thing: a stdio subprocess ---------------------------------------------------------
 
-def test_stdio_server_starts_and_answers(tmp_path):
-    params = StdioServerParameters(
-        command=sys.executable, args=["-m", "rtlprint.mcp_server"], env=None, cwd=str(tmp_path)
-    )
+@pytest.mark.parametrize("command", [["-m", "rtlprint.mcp_server"], ["-m", "rtlprint", "mcp"]], ids=["rtlprint-mcp", "rtlprint mcp"])
+def test_stdio_server_starts_and_answers(tmp_path, command):
+    params = StdioServerParameters(command=sys.executable, args=command, env=None, cwd=str(tmp_path))
 
     async def go():
         async with Client(params) as c:

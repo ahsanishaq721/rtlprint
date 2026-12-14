@@ -4,6 +4,7 @@ rtlprint totals reading.json      (does the arithmetic of a receipt add up? for 
 rtlprint zatca-qr --seller ... --vat-number ... --time ... --total ... --vat ...
 rtlprint zatca-decode <Base64 text from a ZATCA QR code>
 rtlprint guide                     (the JSON template format, for people and AI assistants)
+rtlprint mcp                       (the MCP server for AI assistants, same as rtlprint-mcp; needs rtlprint[mcp])
 """
 
 from __future__ import annotations
@@ -39,8 +40,13 @@ def main(argv: list[str] | None = None) -> int:
     d = sub.add_parser("zatca-decode", help="read a ZATCA QR text back into its fields (as JSON)")
     d.add_argument("payload", help="the Base64 text")
     sub.add_parser("guide", help="print the JSON template format, rules and an example (Markdown)")
+    sub.add_parser("mcp", help="run the MCP server for AI assistants over stdio (needs rtlprint[mcp])")
     args = p.parse_args(argv)
 
+    if args.command == "mcp":
+        from . import mcp_server  # the extra is imported only when asked for
+
+        return mcp_server.main([])
     if args.command == "guide":
         from importlib.resources import files
 

@@ -1,5 +1,7 @@
 # RtlPrint
 
+<!-- mcp-name: io.github.ahsanishaq721/rtlprint -->
+
 **Arabic and English receipts for thermal printers, with the Arabic drawn correctly. A free Python library that also works with your AI assistant.**
 
 [![tests](https://github.com/ahsanishaq721/rtlprint/actions/workflows/ci.yml/badge.svg)](https://github.com/ahsanishaq721/rtlprint/actions/workflows/ci.yml)
@@ -269,7 +271,7 @@ args = ["--from", "rtlprint[mcp] @ git+https://github.com/ahsanishaq721/rtlprint
 
 Or add it from the command line: `codex mcp add rtlprint -- uvx --from "..." rtlprint-mcp` (Codex), `agy mcp add rtlprint -- ...` (Antigravity), with the same `--from` text as above.
 
-Without uv: `pip install "rtlprint[mcp] @ git+https://github.com/ahsanishaq721/rtlprint"` and use the command `rtlprint-mcp`.
+Without uv: `pip install "rtlprint[mcp] @ git+https://github.com/ahsanishaq721/rtlprint"` and use the command `rtlprint-mcp` (`rtlprint mcp` starts the same server).
 
 </details>
 

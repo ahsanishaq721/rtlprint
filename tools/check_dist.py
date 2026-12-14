@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import email
+import json
 import re
 import sys
 import tarfile
@@ -100,6 +101,21 @@ def check(folder: Path, tag: str | None) -> list[str]:
     return problems
 
 
+def server_json_problems(server: dict, version: str, readme: str) -> list[str]:
+    """server.json is what the MCP Registry gets: its versions must be the released one, and the
+    PyPI README must carry its name (the Registry checks that to prove the package is ours)."""
+    problems = []
+    found = [server.get("version")]
+    for package in server.get("packages", []):
+        found.append(package.get("version"))
+        found += [a["value"].partition("==")[2] for a in package.get("runtimeArguments", []) if "==" in a.get("value", "")]
+    if set(found) != {version}:
+        problems.append(f"server.json says version {sorted(set(map(str, found)))}, the release is {version}")
+    if not re.search(rf"mcp-name: {re.escape(server.get('name', ''))}(?=\s|-->|<|$)", readme):
+        problems.append(f"the PyPI README has no \"mcp-name: {server.get('name')}\" line for the MCP Registry")
+    return problems
+
+
 def release_notes(changelog: str, tag: str) -> str:
     """The CHANGELOG section of one version ("## [0.1.0] - date" up to the next "## ["), without the
     link lines at the bottom of the file. Empty if the version has no section."""
@@ -131,6 +147,14 @@ def main() -> int:
     if args.folder is None:
         p.error("give the dist folder, or --notes TAG")
     problems = check(args.folder, args.tag)
+    if args.tag:
+        root = Path(__file__).resolve().parent.parent
+        wheel = next(args.folder.glob("*.whl"), None)
+        if wheel is not None:
+            with zipfile.ZipFile(wheel) as z:
+                meta = email.message_from_bytes(z.read(next(n for n in z.namelist() if n.endswith(".dist-info/METADATA"))))
+            server = json.loads((root / "server.json").read_text(encoding="utf-8"))
+            problems += server_json_problems(server, args.tag.removeprefix("v"), meta.get_payload())
     for problem in problems:
         print(f"FAIL: {problem}")
     if not problems:

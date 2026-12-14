@@ -19,6 +19,7 @@ The first release (0.1.0) is in progress. So far it has:
 - Clear errors for bad input: every template problem at once, with "did you mean" hints; `allow_files` for templates from someone else; `LookalikeWarning` for U+20C0
 - MCP server `rtlprint-mcp` for AI assistants, with a picture of the receipt in every answer
 - Agent skill in `skills/rtlprint`
+- `rtlprint mcp` starts the MCP server too, and `server.json` describes it for the official MCP Registry
 - Demo `examples/from-words`: a shop owner's request, the receipt made from it, and `demo.py`, which runs the real MCP server offline and shows an assistant fixing its drafts from the server's errors
 - `check_totals` (also `rtlprint totals` and the MCP tool): checks that the numbers read from a receipt add up (quantity x price, the lines against the total, the VAT split, paid minus total = change), so a misread digit from a photo is named; a value that could not be read is listed as missing and never filled in
 - `check_totals` now handles real receipts: `decimals: 0` for whole-amount money, `service`, `discount`, `rounding`, `vat_on_service`, a unit price before VAT, receipts with no VAT, a dot used as a thousands mark (explained, not just refused), and a candidate for an unread total, price or rounding line
