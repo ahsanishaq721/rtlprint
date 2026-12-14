@@ -31,7 +31,7 @@
 **What it is not:** a POS or billing app. It makes the receipt, and your software sends it to the printer. It doesn't sign invoices or send them to ZATCA.
 
 > [!NOTE]
-> RtlPrint is new (version 0.1, not on PyPI yet). Its tests pass on Windows and Linux, but nobody has printed with it on a real printer yet. If you have a thermal printer, [tell us how it went](https://github.com/ahsanishaq721/rtlprint/issues/new?template=2-printer-report.yml).
+> RtlPrint is new (version 0.1). Its tests pass on Windows and Linux, but nobody has printed with it on a real printer yet. If you have a thermal printer, [tell us how it went](https://github.com/ahsanishaq721/rtlprint/issues/new?template=2-printer-report.yml).
 
 ## What the receipts look like
 
@@ -49,7 +49,7 @@ You need Python 3.10 or newer.
 **1. Install**
 
 ```bash
-pip install git+https://github.com/ahsanishaq721/rtlprint
+pip install rtlprint
 ```
 
 **2. Make a receipt and look at it**
@@ -152,7 +152,7 @@ RtlPrint picks the biggest QR size that fits your paper in whole dots, keeps the
 - **TIGHT**: scans when the printer is in good shape, fails when the print is very dark or very light.
 - **RISKY**: fails even a slightly bad print. Use wider paper or less data.
 
-It needs a QR reader: `pip install "rtlprint[check] @ git+https://github.com/ahsanishaq721/rtlprint"`. It's a simulation, not your printer, so a real print is still the final test.
+It needs a QR reader: `pip install "rtlprint[check]"`. It's a simulation, not your printer, so a real print is still the final test.
 
 </details>
 
@@ -233,7 +233,7 @@ RtlPrint comes with an [MCP](https://modelcontextprotocol.io) server. Your assis
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/). Then, in Claude Code:
 
 ```bash
-claude mcp add rtlprint -- uvx --from "rtlprint[mcp] @ git+https://github.com/ahsanishaq721/rtlprint" rtlprint-mcp
+claude mcp add rtlprint -- uvx --from "rtlprint[mcp]" rtlprint-mcp
 ```
 
 <details>
@@ -246,7 +246,7 @@ Most clients read the same JSON block. Put it in the client's MCP settings file:
   "mcpServers": {
     "rtlprint": {
       "command": "uvx",
-      "args": ["--from", "rtlprint[mcp] @ git+https://github.com/ahsanishaq721/rtlprint", "rtlprint-mcp"]
+      "args": ["--from", "rtlprint[mcp]", "rtlprint-mcp"]
     }
   }
 }
@@ -266,12 +266,12 @@ Codex uses TOML, in `~/.codex/config.toml`:
 ```toml
 [mcp_servers.rtlprint]
 command = "uvx"
-args = ["--from", "rtlprint[mcp] @ git+https://github.com/ahsanishaq721/rtlprint", "rtlprint-mcp"]
+args = ["--from", "rtlprint[mcp]", "rtlprint-mcp"]
 ```
 
 Or add it from the command line: `codex mcp add rtlprint -- uvx --from "..." rtlprint-mcp` (Codex), `agy mcp add rtlprint -- ...` (Antigravity), with the same `--from` text as above.
 
-Without uv: `pip install "rtlprint[mcp] @ git+https://github.com/ahsanishaq721/rtlprint"` and use the command `rtlprint-mcp` (`rtlprint mcp` starts the same server).
+Without uv: `pip install "rtlprint[mcp]"` and use the command `rtlprint-mcp` (`rtlprint mcp` starts the same server).
 
 </details>
 
@@ -457,7 +457,7 @@ gemini skills install https://github.com/ahsanishaq721/rtlprint.git --path skill
 - A tested print on real printers
 - Reading photos with more than one model, and Saudi or Arabic receipts: one made-up photo and 25 real Indonesian and Malaysian ones were read by the same model, once ([details](tests/real_photos/README.md))
 - Standard (B2B) invoices: no layout with the buyer's details, no clearance or signing
-- Breaking very long words across lines, and the bidi control characters (LRI, RLI and the rest)
+- Breaking very long words across lines (a word wider than the paper is cut off, [#3](https://github.com/ahsanishaq721/rtlprint/issues/3)), and the bidi control characters (LRI, RLI and the rest)
 - A Kotlin version for Android apps
 
 ## Contributing

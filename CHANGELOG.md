@@ -4,7 +4,9 @@ All notable changes to RtlPrint are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
-The first release (0.1.0) is in progress. So far it has:
+## [0.1.0] - 2026-12-14
+
+The first release.
 
 ### Added
 
@@ -43,4 +45,10 @@ The first release (0.1.0) is in progress. So far it has:
 - ZATCA's own SDK 3.4.9 samples: the 20 sample invoices carry QR tags 1 to 8 (standard, type code 01) or 1 to 9 (simplified, type code 02); `zatca.decode` reads both, and `qr()` draws ZATCA's standard-invoice QR text as given (rated SAFE on 58 mm and 80 mm by the scan-check)
 - ZATCA's Integration Sandbox passed (REPORTED / PASS) a test simplified invoice whose QR was built by `zatca.encode`, and `encode` rebuilds the QR of ZATCA's newest SDK (3.4.9) byte for byte; both QRs are now tests. A test, not a certification. ZATCA's older SDK 3.0.8 lays the QR out differently; the sandbox and 3.4.9 both refused its QR
 
-[Unreleased]: https://github.com/ahsanishaq721/rtlprint/commits/main
+### Known limits
+
+- Not tried on a real printer yet
+- A single word wider than the paper is cut off ([#3](https://github.com/ahsanishaq721/rtlprint/issues/3))
+
+[Unreleased]: https://github.com/ahsanishaq721/rtlprint/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/ahsanishaq721/rtlprint/releases/tag/v0.1.0
