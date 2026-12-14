@@ -4,19 +4,27 @@ build-backend = "hatchling.build"
 
 [project]
 name = "rtlprint"
-dynamic = ["version"]
+dynamic = ["version", "readme"]  # readme: see hatch_build.py (links made absolute for PyPI)
 description = "Arabic + English receipts for thermal (ESC/POS) printers: joined letters, right-to-left lines, numbers that stay readable."
-readme = "README.md"
 license = "MIT AND OFL-1.1"
 license-files = ["LICENSE", "src/rtlprint/fonts/OFL-*.txt"]
 requires-python = ">=3.10"
 authors = [{ name = "Ahsan Ishaq" }]
 keywords = ["arabic", "rtl", "receipt", "escpos", "thermal-printer", "pos", "harfbuzz", "bidi", "zatca", "qr-code", "tlv"]
 classifiers = [
-  "Development Status :: 2 - Pre-Alpha",
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Natural Language :: Arabic",
   "Natural Language :: English",
+  "Topic :: Office/Business :: Financial :: Point-Of-Sale",
   "Topic :: Printing",
   "Topic :: Text Processing :: Fonts",
 ]
@@ -27,7 +35,7 @@ dependencies = ["uharfbuzz>=0.40", "freetype-py>=2.4", "Pillow>=10.1", "segno>=1
 check = ["zxing-cpp>=2.2; python_version >= '3.12'", "zxing-cpp>=2.2,<3; python_version < '3.12'"]
 # The MCP server for AI assistants (rtlprint-mcp). Official MCP Python SDK v2; includes the QR scan-check.
 mcp = ["mcp>=2.3,<3", "zxing-cpp>=2.2; python_version >= '3.12'", "zxing-cpp>=2.2,<3; python_version < '3.12'"]
-dev = ["pytest>=8", "pyyaml>=6", "mcp>=2.3,<3", "zxing-cpp>=2.2; python_version >= '3.12'", "zxing-cpp>=2.2,<3; python_version < '3.12'"]
+dev = ["pytest>=8", "pyyaml>=6", "hatchling>=1.27", "mcp>=2.3,<3", "zxing-cpp>=2.2; python_version >= '3.12'", "zxing-cpp>=2.2,<3; python_version < '3.12'"]
 
 [project.scripts]
 rtlprint = "rtlprint.cli:main"
@@ -35,10 +43,15 @@ rtlprint-mcp = "rtlprint.mcp_server:main"
 
 [project.urls]
 Homepage = "https://github.com/ahsanishaq721/rtlprint"
+Documentation = "https://github.com/ahsanishaq721/rtlprint/blob/main/src/rtlprint/guide.md"
+Changelog = "https://github.com/ahsanishaq721/rtlprint/blob/main/CHANGELOG.md"
 Issues = "https://github.com/ahsanishaq721/rtlprint/issues"
+Source = "https://github.com/ahsanishaq721/rtlprint"
 
 [tool.hatch.version]
 path = "src/rtlprint/__init__.py"
+
+[tool.hatch.metadata.hooks.custom]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/rtlprint"]

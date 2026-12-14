@@ -6,22 +6,55 @@ on:
   pull_request:
 
 permissions:
-  contents: read
+  contents: read  # read the code; nothing is written
+
+concurrency:  # a new push to the same branch or pull request stops the older run
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
+    name: test (${{ matrix.os }}, Python ${{ matrix.python }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]  # add macos-latest when the repo is public (free minutes)
-        python: ["3.10", "3.13"]
+        os: [ubuntu-latest]  # add macos-latest when the repo is public (free minutes)
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        include:
+          - os: windows-latest
+            python: "3.10"
+          - os: windows-latest
+            python: "3.14"
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e ".[dev]"
       - run: python -m pytest -q
       - name: render the example
         run: rtlprint render examples/cafe_ar_en.json -o out.png --escpos out.bin
+
+  package:
+    name: package
+    # what people will install: build it, check it, and run every test against the installed wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install build twine "readme_renderer[md]"
+      - run: python -m build
+      - run: python tools/check_dist.py dist
+      - run: python -m twine check --strict dist/*
+      - name: the wheel passes every test, installed the way users install it
+        run: |
+          python -m venv /tmp/wheel-env
+          /tmp/wheel-env/bin/python -m pip install "$(ls dist/*.whl)[dev]"
+          /tmp/wheel-env/bin/python -m pytest -q -p no:cacheprovider

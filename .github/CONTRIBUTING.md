@@ -27,7 +27,7 @@ All tests should pass before you change anything. If they don't, that's a bug: p
 
 1. For anything bigger than a small fix, open an issue first and say what you want to change. It saves you work if the idea doesn't fit.
 2. Add a test for your change. A bug fix gets a test that fails without the fix.
-3. Run `pytest`. CI runs it on Windows and Linux with Python 3.10 and 3.13.
+3. Run `pytest`. CI runs it on Linux with Python 3.10 to 3.14 and on Windows with 3.10 and 3.14, and runs it again against the built wheel.
 4. Open a pull request and fill in the short template.
 
 ## Things that are easy to get wrong
@@ -42,6 +42,31 @@ All tests should pass before you change anything. If they don't, that's a bug: p
 ## How the code works
 
 [DESIGN.md](../DESIGN.md) explains the pieces (shaping, bidi, layout, the printer bytes, QR codes) and why each one is built the way it is.
+
+## Releasing
+
+For the maintainer. `.github/workflows/release.yml` does the work; nothing is uploaded by hand, and no PyPI password or token is stored anywhere ([trusted publishing](https://docs.pypi.org/trusted-publishers/)).
+
+**Once, before the first release:**
+
+1. On [pypi.org](https://pypi.org/manage/account/publishing/) (an account with two-factor login), add a pending publisher: project `rtlprint`, owner `ahsanishaq721`, repository `rtlprint`, workflow `release.yml`, environment `pypi`. Do the same on [test.pypi.org](https://test.pypi.org/manage/account/publishing/) with environment `testpypi`. A pending publisher does not reserve the name until the first upload.
+2. On GitHub, **Settings → Environments**: create `pypi` with yourself as a required reviewer and deployments limited to tags `v*`, and create `testpypi`.
+
+**Every release:**
+
+1. Dry run: **Actions → release → Run workflow**. It builds, checks, runs every test against the wheel and uploads to TestPyPI. TestPyPI takes each version only once.
+2. In one commit: set `__version__` in `src/rtlprint/__init__.py` (for example `0.1.0`); in `CHANGELOG.md` rename `[Unreleased]` to `[0.1.0] - YYYY-MM-DD`, start a new empty `[Unreleased]`, and update the link lines at the bottom; add `version` and `date-released` to `CITATION.cff`; for the first release, change the README's `git+https://...` install lines to `pip install rtlprint`. Push and wait for CI to pass.
+3. Tag and push the tag:
+
+   ```bash
+   git tag -a v0.1.0 -m "RtlPrint 0.1.0"
+   git push origin v0.1.0
+   ```
+
+4. Approve the `pypi` step on the Actions tab. The workflow stops if the tag and the version differ or the CHANGELOG has no section for it; otherwise it publishes to PyPI (with signed attestations) and creates the GitHub release from that CHANGELOG section, with the wheel and sdist attached.
+5. Set `__version__` to the next development version, for example `0.1.1.dev0`.
+
+To check a build on your own machine: `python -m build`, then `python tools/check_dist.py dist`.
 
 ## Code of conduct
 
