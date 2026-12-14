@@ -4,6 +4,10 @@ All notable changes to RtlPrint are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+
+- A release also lists the MCP server in the official MCP Registry
+
 ## [0.1.0] - 2026-12-14
 
 The first release.

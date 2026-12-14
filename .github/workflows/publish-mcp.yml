@@ -1,0 +1,48 @@
+# Lists the MCP server (server.json) in the official MCP Registry. The package must be on PyPI first:
+# the Registry reads the "mcp-name" line of its README to prove the package is ours.
+#
+# Runs at the end of every release (called by release.yml), or by hand: Actions -> publish-mcp ->
+# Run workflow. No token is stored: the Registry trusts this repository's GitHub OIDC identity.
+# Steps follow https://modelcontextprotocol.io/registry/github-actions
+
+name: publish-mcp
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions: {}  # none by default; the job asks for only what it needs
+
+concurrency:
+  group: publish-mcp
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish to the MCP Registry
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write  # GitHub OIDC login to the Registry
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.31  # raise on purpose, never "latest"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6  # v4.1.2
+      - name: download mcp-publisher and verify its signature
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish

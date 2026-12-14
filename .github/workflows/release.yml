@@ -2,7 +2,7 @@
 #
 #   A tag v1.2.3 pushed to GitHub  -> build, check, test the wheel -> PyPI (after the maintainer
 #                                      approves the "pypi" environment) -> GitHub release with the
-#                                      CHANGELOG section and the files
+#                                      CHANGELOG section and the files, and the MCP Registry entry
 #   "Run workflow" on the Actions tab -> the same build and checks -> TestPyPI, for a dry run
 #
 # Trusted publishing: PyPI trusts this workflow file and the "pypi" / "testpypi" environment of
@@ -94,6 +94,14 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
         with:
           repository-url: https://test.pypi.org/legacy/
+
+  mcp-registry:
+    name: MCP Registry
+    needs: pypi  # the Registry checks the package on PyPI
+    permissions:
+      contents: read
+      id-token: write  # passed on: the Registry login is GitHub OIDC
+    uses: ./.github/workflows/publish-mcp.yml  # zizmor: ignore[self-repository]
 
   github-release:
     name: GitHub release

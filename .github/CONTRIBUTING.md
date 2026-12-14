@@ -63,7 +63,7 @@ For the maintainer. `.github/workflows/release.yml` does the work; nothing is up
    git push origin v0.1.0
    ```
 
-4. Approve the `pypi` step on the Actions tab. The workflow stops if the tag and the version differ or the CHANGELOG has no section for it; otherwise it publishes to PyPI (with signed attestations) and creates the GitHub release from that CHANGELOG section, with the wheel and sdist attached.
+4. Approve the `pypi` step on the Actions tab. The workflow stops if the tag and the version differ or the CHANGELOG has no section for it; otherwise it publishes to PyPI (with signed attestations) and creates the GitHub release from that CHANGELOG section, with the wheel and sdist attached, and lists the MCP server in the MCP Registry (`publish-mcp.yml`).
 5. Set `__version__` to the next development version, for example `0.1.1.dev0`.
 
 To check a build on your own machine: `python -m build`, then `python tools/check_dist.py dist`.
