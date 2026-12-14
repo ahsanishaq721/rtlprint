@@ -60,7 +60,8 @@ jobs:
 
   pypi:
     name: Publish to PyPI
-    if: github.ref_type == 'tag'
+    # public only: on GitHub Free the approval step on the environment works only in a public repository
+    if: github.ref_type == 'tag' && !github.event.repository.private
     needs: build
     runs-on: ubuntu-latest
     environment:

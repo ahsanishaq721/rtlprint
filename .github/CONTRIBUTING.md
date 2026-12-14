@@ -50,7 +50,7 @@ For the maintainer. `.github/workflows/release.yml` does the work; nothing is up
 **Once, before the first release:**
 
 1. On [pypi.org](https://pypi.org/manage/account/publishing/) (an account with two-factor login), add a pending publisher: project `rtlprint`, owner `ahsanishaq721`, repository `rtlprint`, workflow `release.yml`, environment `pypi`. Do the same on [test.pypi.org](https://test.pypi.org/manage/account/publishing/) with environment `testpypi`. A pending publisher does not reserve the name until the first upload.
-2. On GitHub, **Settings → Environments**: create `pypi` with yourself as a required reviewer and deployments limited to tags `v*`, and create `testpypi`.
+2. Make the repository public. GitHub Free offers environments and required reviewers only for public repositories, and the workflow will not upload to PyPI from a private one. Then, on GitHub, **Settings → Environments**: create `pypi` with yourself as a required reviewer and deployments limited to tags `v*`, and create `testpypi`.
 
 **Every release:**
 
