@@ -1,6 +1,6 @@
 """RtlPrint: Urdu, Arabic and English receipts for thermal (ESC/POS) printers."""
 
-__version__ = "0.1.0"
+__version__ = "0.1.1.dev0"
 
 from .receipt import PAPER_DOTS, LookalikeWarning, Receipt  # noqa: E402
 from . import zatca  # noqa: E402
