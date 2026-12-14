@@ -476,7 +476,7 @@ The tests draw QR codes and scan them back with a real QR reader, compare the ex
 ## Related projects
 
 - [python-escpos](https://github.com/python-escpos/python-escpos) talks to the printer (USB, Bluetooth, network).
-- [khatt](https://github.com/DrEssam97/khatt) draws correct Arabic text in Python for any picture, not just receipts.
+- [khatt](https://github.com/DrEssam97/khatt) draws correct Arabic text in Python for any picture, and its `receipt_image` makes a simple receipt: lines of text, or an item and its price. RtlPrint is for receipts that need more, like extra columns, a JSON template, QR codes or an AI assistant.
 
 ## License
 
