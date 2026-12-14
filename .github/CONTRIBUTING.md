@@ -55,7 +55,7 @@ For the maintainer. `.github/workflows/release.yml` does the work; nothing is up
 **Every release:**
 
 1. Dry run: **Actions → release → Run workflow**. It builds, checks, runs every test against the wheel and uploads to TestPyPI. TestPyPI takes each version only once.
-2. In one commit: set `__version__` in `src/rtlprint/__init__.py` (for example `0.1.0`); in `CHANGELOG.md` rename `[Unreleased]` to `[0.1.0] - YYYY-MM-DD`, start a new empty `[Unreleased]`, and update the link lines at the bottom; add `version` and `date-released` to `CITATION.cff`; for the first release, change the README's `git+https://...` install lines to `pip install rtlprint`. Push and wait for CI to pass.
+2. In one commit: set `__version__` in `src/rtlprint/__init__.py` (for example `0.1.0`); in `CHANGELOG.md` rename `[Unreleased]` to `[0.1.0] - YYYY-MM-DD`, start a new empty `[Unreleased]`, and update the link lines at the bottom; add `version` and `date-released` to `CITATION.cff`; for the first release, change the README's `git+https://...` install lines to `pip install rtlprint` and drop "not on PyPI yet" from its note (the check stops the release until both are done). Push and wait for CI to pass.
 3. Tag and push the tag:
 
    ```bash

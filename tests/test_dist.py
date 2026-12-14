@@ -90,8 +90,23 @@ def _make_dist(folder: Path, version="0.1.0", drop=(), extra_sdist=(), readme=No
     return folder
 
 
+def released(version="0.1.0") -> str:
+    """The README as it must read on release day."""
+    text = hatch_build.pypi_readme(README, version, str(ROOT))
+    for words in check_dist.NOT_FOR_A_RELEASE:
+        text = text.replace(words, "rtlprint")
+    return text
+
+
+def test_check_dist_stops_a_release_whose_readme_says_it_is_not_on_pypi(tmp_path):
+    text = released() + "\nnot on PyPI yet\npip install git+https://github.com/ahsanishaq721/rtlprint\n"
+    dist = _make_dist(tmp_path / "dist", readme=text)
+    assert check_dist.check(dist, None) == []  # fine for a normal build
+    assert len(check_dist.check(dist, "v0.1.0")) == 2
+
+
 def test_check_dist_passes_a_good_build_and_its_tag(tmp_path):
-    dist = _make_dist(tmp_path / "dist")
+    dist = _make_dist(tmp_path / "dist", readme=released())
     assert check_dist.check(dist, None) == []
     assert check_dist.check(dist, "v0.1.0") == []
 

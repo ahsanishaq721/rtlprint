@@ -36,6 +36,7 @@ SDIST_NEEDS = ["pyproject.toml", "hatch_build.py", "README.md", "LICENSE", "CHAN
 SDIST_NEVER = re.compile(r"(^|/)(CLAUDE\.md|\.venv|__pycache__|\.pytest_cache|dist|build)(/|$)|\.(pyc|bin)$|(^|/)out\.png$")
 WHEEL_MAX = 2_000_000  # bytes; 0.1.0 is about 0.7 MB, mostly the four fonts
 SDIST_MAX = 5_000_000  # 0.1.0 is about 2.1 MB with the tests and pictures
+NOT_FOR_A_RELEASE = ["not on PyPI", "git+https://github.com/ahsanishaq721/rtlprint"]  # true only before 0.1.0
 RELATIVE = re.compile(r'\]\((?!https?://|mailto:)[^)]+\)|src="(?!https?://)[^"]*"')
 
 
@@ -93,6 +94,9 @@ def check(folder: Path, tag: str | None) -> list[str]:
             problems.append(f"tag {tag} does not match the version {version}: the tag must be v{version}")
         if re.search(r"dev|\+", version):
             problems.append(f"version {version} is a development version; set __version__ before tagging a release")
+        for words in NOT_FOR_A_RELEASE:
+            if words in readme:
+                problems.append(f"the README still says \"{words}\": change it before a release")
     return problems
 
 
