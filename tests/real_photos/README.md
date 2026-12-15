@@ -66,6 +66,7 @@ To make a blurred one: `python degrade.py photo.jpg worse.jpg --seed 15 --blur 2
 - **Some changes cannot be seen by arithmetic**, and the tests say so: a quantity when no unit price is
   printed, a paid amount when change is not printed, and a very small change in the
   VAT or the total. Tills round, so the check allows one unit (one cent, one rupiah) on a receipt of 1 or 2
-  lines, two on 3 or 4 lines, and so on.
+  lines, two on 3 or 4 lines, and so on. Also two quantities swapped between items with the same price
+  when the line totals are filled in from quantity times price (`tests/test_totals.py`, "swapped").
 - The truth belongs to the datasets and can have small mistakes (one item name has a typo in it). Only
   numbers are compared, and every number matched.

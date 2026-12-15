@@ -412,7 +412,7 @@ The sample above is made up, so the check was also tried on 25 real receipts fro
 | A wrong digit put in on purpose, on the 19 receipts where everything could be read and adds up | 634 tries on numbers that another number can check, all caught |
 | Receipts that `check_totals` still calls wrong | 1 of 25: the shop worked out its VAT before a discount, a rule the check does not know |
 
-**What it can't catch:** a difference of a cent or so (shops round too), a wrong quantity when no unit price is printed, a wrong cash amount when no change is printed, and a wrong number that happens to fit the sums.
+**What it can't catch:** a difference of a cent or so (shops round too), a wrong quantity when no unit price is printed, a wrong cash amount when no change is printed, and a wrong number that happens to fit the sums. One case of that last kind: two items with the same price and their quantities swapped. If the receipt prints line totals, the check sees it. If it prints none, leave the amounts as `null` and the check says "to confirm". It only passes when someone fills in the line totals from quantity times price.
 
 **Not tested:** real Arabic or Saudi receipts (these are Indonesian and Malaysian), other AI models, and a print on paper. One model read each photo once, so this is not a score for how well an AI reads photos.
 
