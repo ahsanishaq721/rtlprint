@@ -54,6 +54,20 @@ def test_long_text_wraps_inside_the_paper():
     assert box[0] >= 0 and box[2] <= 384
 
 
+def test_a_long_mixed_arabic_and_english_line_with_numbers_wraps_inside_a_58mm_paper():
+    # A reader's case (15 Dec 2026): Arabic and English names, prices and a long line that wraps.
+    # This checks the paper edge and the line count only; the order of the words is checked in test_text.py.
+    mixed = ("قهوة عربية مع الهيل Arabic coffee with cardamom 2 x 12.50 = 25.00 ريال, "
+             "خصم 10% للعملاء الدائمين Loyalty discount 10% applied today")
+    one = Receipt(paper="58mm").text("قهوة").image()
+    r = Receipt(paper="58mm").row("قهوة عربية مع الهيل / Arabic coffee with cardamom, large cup", "2", "12.50",
+                                  widths=[3, 1, 1.5]).text(mixed).text("Total الإجمالي 25.00")
+    img = r.image()
+    assert img.height > one.height * 6
+    box = ink_bbox(img)
+    assert box[0] >= 0 and box[2] <= 384
+
+
 def test_row_with_wrong_widths_is_refused():
     with pytest.raises(ValueError):
         Receipt().row("a", "b", "c", widths=[1, 2])

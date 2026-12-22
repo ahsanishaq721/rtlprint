@@ -7,6 +7,8 @@ All notable changes to RtlPrint are listed here. The format follows [Keep a Chan
 ### Added
 
 - A release also lists the MCP server in the official MCP Registry
+- Tests and README for one limit of `check_totals`: two quantities swapped between items with the same price are caught when the receipt prints line totals, and pass when the line totals are filled in from quantity times price
+- A test for a long mixed Arabic and English line with numbers that wraps on 58 mm paper (stays inside the paper)
 
 ## [0.1.0] - 2026-12-14
 

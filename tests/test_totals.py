@@ -425,3 +425,31 @@ def test_paid_or_change_printed_with_a_minus_gets_a_hint():
         assert not r.ok and "written as positive numbers" in str(r)
     assert check_reading(base | {"paid": "10.00", "change": "4.00"}).complete
     assert "written as positive" not in str(check_reading(base | {"paid": "10.00", "change": "5.00"}))
+
+
+# ---- two same-price items with their quantities swapped (a reader's question, 15 Dec 2026) ----------------
+# Truth: 2 teas and 1 coffee, 3.00 each, total 9.00. The AI reads 1 tea and 2 coffees.
+# The sums cannot see it: 1 x 3.00 + 2 x 3.00 is still 9.00. Only the printed line totals can.
+
+def test_swapped_quantities_of_two_same_price_items_are_caught_when_line_totals_are_printed():
+    swapped = [{"name": "tea", "qty": 1, "price": "3.00", "amount": "6.00"},
+               {"name": "coffee", "qty": 2, "price": "3.00", "amount": "3.00"}]
+    r = check_totals(swapped, total="9.00", vat_rate="0")
+    assert not r.ok
+    assert [f.where for f in r.findings if f.status == "mismatch"] == ["item 1 (tea)", "item 2 (coffee)"]
+    assert ("ok", "lines") in statuses(r)  # the lines still add up to the total: only the line totals gave it away
+
+
+def test_swapped_quantities_are_to_confirm_when_the_receipt_prints_no_line_totals():
+    unread = [{"name": "tea", "qty": 1, "price": "3.00", "amount": None},
+              {"name": "coffee", "qty": 2, "price": "3.00", "amount": None}]
+    r = check_totals(unread, total="9.00", vat_rate="0")
+    assert r.ok and not r.complete and r.count("missing") == 3 and r.count("ok") == 0
+
+
+def test_swapped_quantities_pass_when_the_line_totals_are_filled_in_from_quantity_times_price():
+    # The gap, said here: an amount worked out from the same wrong quantity can never disagree with it.
+    filled = [{"name": "tea", "qty": 1, "price": "3.00", "amount": "3.00"},
+              {"name": "coffee", "qty": 2, "price": "3.00", "amount": "6.00"}]
+    r = check_totals(filled, total="9.00", vat_rate="0")
+    assert r.ok and r.complete
