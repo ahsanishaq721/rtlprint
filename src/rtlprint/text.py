@@ -152,18 +152,68 @@ def measure(text: str, style: Style, base_rtl: bool) -> float:
     return shape_line(text, style, base_rtl).width
 
 
+def _clusters(word: str) -> list[str]:
+    """Group combining marks and joiners with their preceding base character."""
+    clusters: list[str] = []
+    for ch in word:
+        if clusters and (unicodedata.category(ch).startswith("M") or ch in _JOINERS):
+            clusters[-1] += ch
+        else:
+            clusters.append(ch)
+    return clusters
+
+
+def _break_word(word: str, style: Style, base_rtl: bool, max_width: float) -> list[str]:
+    """Split a single word wider than max_width across lines.
+
+    Refuses Arabic-script words because breaking inside a cursive word alters letter joining.
+    """
+    if any(unicodedata.bidirectional(ch) == "AL" for ch in word):
+        width = measure(word, style, base_rtl)
+        raise ValueError(
+            f"Arabic word {word!r} is wider than the line ({width:.1f}px > {max_width:.1f}px) "
+            "and cannot be broken mid-word without altering letter joining"
+        )
+
+    clusters = _clusters(word)
+    parts: list[str] = []
+    start = 0
+    n = len(clusters)
+    while start < n:
+        lo = start + 1
+        hi = n
+        best = lo
+        while lo <= hi:
+            mid = (lo + hi) // 2
+            if measure("".join(clusters[start:mid]), style, base_rtl) <= max_width:
+                best = mid
+                lo = mid + 1
+            else:
+                hi = mid - 1
+        parts.append("".join(clusters[start:best]))
+        start = best
+    return parts
+
+
 def wrap(text: str, style: Style, base_rtl: bool, max_width: float) -> list[str]:
-    """Greedy word wrap in logical order. A single word wider than max_width keeps its own line."""
+    """Greedy word wrap in logical order; oversized non-Arabic words break across lines."""
     words = text.split(" ")
     lines: list[str] = []
     cur = ""
     for w in words:
         trial = w if not cur else f"{cur} {w}"
-        if cur and measure(trial, style, base_rtl) > max_width:
-            lines.append(cur)
-            cur = w
-        else:
+        if measure(trial, style, base_rtl) <= max_width:
             cur = trial
+            continue
+        if cur:
+            lines.append(cur)
+            cur = ""
+        if measure(w, style, base_rtl) > max_width:
+            parts = _break_word(w, style, base_rtl, max_width)
+            lines.extend(parts[:-1])
+            cur = parts[-1]
+        else:
+            cur = w
     lines.append(cur)
     return lines
 

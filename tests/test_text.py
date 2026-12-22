@@ -2,7 +2,7 @@ import warnings
 
 import pytest
 
-from rtlprint.text import MissingGlyphWarning, Style, _shape, bundled, shape_line
+from rtlprint.text import MissingGlyphWarning, Style, _shape, bundled, measure, shape_line, wrap
 
 AR = bundled("NotoNaskhArabic-Regular")
 LAT = bundled("NotoSans-Regular")
@@ -51,3 +51,37 @@ def test_english_and_price_sit_left_of_arabic_in_rtl_line():
     assert all(g.font is LAT for g in line.glyphs[:18])
     assert line.glyphs[-1].font is AR
     assert not AR.has("/")
+
+
+def test_wrap_breaks_long_latin_word_across_lines():
+    word = "A" * 120
+    max_width = 350.0
+    lines = wrap(word, STYLE, False, max_width)
+    assert len(lines) > 1
+    assert "".join(lines) == word
+    assert all(measure(line, STYLE, False) <= max_width for line in lines)
+
+
+def test_wrap_breaks_long_url_without_dropping_surrounding_words():
+    url = "https://example.com/receipts/2026/order-00001234567890-abcdef"
+    max_width = 300.0
+    lines = wrap(f"Link: {url} ok", STYLE, False, max_width)
+    assert lines[0] == "Link:"
+    assert all(measure(line, STYLE, False) <= max_width for line in lines)
+    assert "".join(lines[1:]).replace(" ", "") == f"{url}ok"
+
+
+def test_wrap_keeps_combining_marks_attached_when_breaking_word():
+    word = "e\u0301" * 50
+    max_width = 200.0
+    lines = wrap(word, STYLE, False, max_width)
+    assert len(lines) > 1
+    assert "".join(lines) == word
+    assert all(not line.startswith("\u0301") for line in lines)
+    assert all(measure(line, STYLE, False) <= max_width for line in lines)
+
+
+def test_wrap_refuses_to_break_oversized_arabic_word():
+    long_arabic = "م" * 80
+    with pytest.raises(ValueError, match="Arabic word"):
+        wrap(long_arabic, STYLE, True, 200.0)
