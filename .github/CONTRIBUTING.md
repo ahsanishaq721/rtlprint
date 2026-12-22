@@ -55,7 +55,7 @@ For the maintainer. `.github/workflows/release.yml` does the work; nothing is up
 **Every release:**
 
 1. Dry run: **Actions → release → Run workflow**. It builds, checks, runs every test against the wheel and uploads to TestPyPI. TestPyPI takes each version only once.
-2. In one commit: set `__version__` in `src/rtlprint/__init__.py` (for example `0.1.0`); in `CHANGELOG.md` rename `[Unreleased]` to `[0.1.0] - YYYY-MM-DD`, start a new empty `[Unreleased]`, and update the link lines at the bottom; add `version` and `date-released` to `CITATION.cff`; set the three versions in `server.json`; for the first release, change the README's `git+https://...` install lines to `pip install rtlprint` and drop "not on PyPI yet" from its note (the check stops the release until both are done). Push and wait for CI to pass.
+2. In one commit: set `__version__` in `src/rtlprint/__init__.py` (for example `0.1.0`); in `CHANGELOG.md` rename `[Unreleased]` to `[0.1.0] - YYYY-MM-DD`, start a new empty `[Unreleased]`, and update the link lines at the bottom; add `version` and `date-released` to `CITATION.cff`; set the three versions in `server.json`; for the first release, change the README's `git+https://...` install lines to `pip install rtlprint` and drop "not on PyPI yet" from its note (the check stops the release until both are done). `main` only takes pull requests with CI passing, so make this commit on a branch, open a pull request, merge it when CI is green, then `git switch main` and `git pull`.
 3. Tag and push the tag:
 
    ```bash
@@ -64,7 +64,9 @@ For the maintainer. `.github/workflows/release.yml` does the work; nothing is up
    ```
 
 4. Approve the `pypi` step on the Actions tab. The workflow stops if the tag and the version differ or the CHANGELOG has no section for it; otherwise it publishes to PyPI (with signed attestations) and creates the GitHub release from that CHANGELOG section, with the wheel and sdist attached, and lists the MCP server in the MCP Registry (`publish-mcp.yml`).
-5. Set `__version__` to the next development version, for example `0.1.1.dev0`.
+5. Set `__version__` to the next development version, for example `0.1.1.dev0`, with another pull request.
+
+The rules for `main` (**Settings → Rules → Rulesets**) require the CI checks by their exact names. If you add or remove a Python version or an operating system in `ci.yml`, or rename a job, change the list there too. A required check that never runs blocks every pull request.
 
 To check a build on your own machine: `python -m build`, then `python tools/check_dist.py dist`.
 
