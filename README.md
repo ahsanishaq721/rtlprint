@@ -80,6 +80,15 @@ with socket.create_connection((PRINTER_IP, 9100)) as s:
 
 For USB and Bluetooth printers, use [python-escpos](https://github.com/python-escpos/python-escpos): `printer._raw(data)`.
 
+Try [the python-escpos example](examples/print_escpos.py) from the repository root. By default it sends the receipt to an in-memory `Dummy` printer.
+
+```bash
+python -m pip install python-escpos
+python examples/print_escpos.py
+```
+
+To print on a network printer, run `python examples/print_escpos.py --host 192.0.2.10` with your printer's address in place of `192.0.2.10`. The example uses TCP port 9100.
+
 **Don't want to write code?** [Add RtlPrint to your AI assistant](#ai-assistants-mcp-server) and ask for a receipt in plain words, or [give it a photo of an old one](#try-it-a-receipt-from-a-photo).
 
 ## Pick how you use it
