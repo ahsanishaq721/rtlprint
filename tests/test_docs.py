@@ -3,11 +3,13 @@ example runs, the error example is the real output, and the tables match the cod
 
 import json
 import re
+import runpy
 import shutil
 import subprocess
 import sys
 import warnings
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 from PIL import Image
@@ -86,6 +88,26 @@ def test_readme_python_examples_run(tmp_path, monkeypatch):
 def test_readme_socket_example_is_valid_python():
     (sock,) = [b for b in blocks("python") if "socket" in b]
     compile(sock, "README.md", "exec")
+
+
+@pytest.mark.parametrize("args", [[], ["--host", "192.0.2.10"]])
+def test_python_escpos_example(monkeypatch, args):
+    # Exercise both paths without requiring python-escpos or contacting a printer.
+    printers = Mock()
+    monkeypatch.setitem(sys.modules, "escpos.printer", printers)
+    script = str(ROOT / "examples" / "print_escpos.py")
+    monkeypatch.setattr(sys, "argv", [script, *args])
+    runpy.run_path(script, run_name="__main__")
+
+    if args:
+        printers.Network.assert_called_once_with(args[1])
+        printer = printers.Network.return_value
+    else:
+        printers.Network.assert_not_called()
+        printer = printers.Dummy.return_value
+    printer._raw.assert_called_once()
+    assert printer._raw.call_args.args[0].startswith(b"\x1b@\x1dv0")
+    printer.close.assert_called_once_with()
 
 
 def test_readme_json_template_renders_and_the_render_command_works(tmp_path):
