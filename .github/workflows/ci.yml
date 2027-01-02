@@ -18,12 +18,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]  # add macos-latest when the repo is public (free minutes)
+        os: [ubuntu-latest]
         python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
         include:
           - os: windows-latest
             python: "3.10"
           - os: windows-latest
+            python: "3.14"
+          - os: macos-latest
             python: "3.14"
     runs-on: ${{ matrix.os }}
     steps:
